@@ -12,8 +12,8 @@ import 'package:flutter/material.dart';
 import '/app/controllers/login_controller.dart';
 import '/bootstrap/app_helper.dart';
 import '/bootstrap/helpers.dart';
-import '/resources/themes/styles/color_styles.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/themes/color_styles.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/safearea_widget.dart';
 import '/resources/widgets/woosignal_ui.dart';
 import 'package:nylo_framework/nylo_framework.dart';
@@ -26,9 +26,15 @@ class LoginPage extends NyStatefulWidget<LoginController> {
 
 class _LoginPageState extends NyPage<LoginPage> {
 
+  /// Required: `LoginController.validate(..., lockRelease: "login")` reaches this
+  /// page through the event bus, so the page must be state managed for the
+  /// login button to do anything.
+  @override
+  bool get stateManaged => true;
+
   @override
   Widget view(BuildContext context) {
-    ColorStyles color = ThemeColor.get(context);
+    ColorStyles color = ThemeColorResolver.get(context);
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
@@ -50,18 +56,18 @@ class _LoginPageState extends NyPage<LoginPage> {
                   Text(
                     'Email'.tr(),
                   ),
-                  NyTextField(
-                    cursorColor: color.primaryAccent,
+                  InputField(
+                    cursorColor: color.general.primaryAccent,
                     controller: widget.controller.tfEmailController,
                     decoration: InputDecoration(
                       enabledBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(color: color.primaryAccent),
+                        borderSide: BorderSide(color: color.general.primaryAccent),
                       ),
                       focusedBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(color: color.primaryAccent),
+                        borderSide: BorderSide(color: color.general.primaryAccent),
                       ),
                     ),
-                    validationRules: "email",
+                    formValidator: FormValidator.email(),
                   ),
                   const SizedBox(
                     height: 16,
@@ -72,15 +78,15 @@ class _LoginPageState extends NyPage<LoginPage> {
                   const SizedBox(
                     height: 8,
                   ),
-                  NyTextField(
-                    cursorColor: color.primaryAccent,
+                  InputField(
+                    cursorColor: color.general.primaryAccent,
                     controller: widget.controller.tfPasswordController,
                     decoration: InputDecoration(
                       enabledBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(color: color.primaryAccent),
+                        borderSide: BorderSide(color: color.general.primaryAccent),
                       ),
                       focusedBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(color: color.primaryAccent),
+                        borderSide: BorderSide(color: color.general.primaryAccent),
                       ),
                     ),
                     obscureText: true,
@@ -89,9 +95,9 @@ class _LoginPageState extends NyPage<LoginPage> {
                   const SizedBox(
                     height: 16,
                   ),
-                  SecondaryButton(
-                    action: widget.controller.loginUser,
-                    title: 'Login'.tr(),
+                  Button.secondary(
+                    onPressed: widget.controller.loginUser,
+                    text: 'Login'.tr(),
                     isLoading: isLocked('login'),
                   ),
                   TextButton(

@@ -13,9 +13,8 @@ import '/app/controllers/profile_controller.dart';
 import '/bootstrap/helpers.dart';
 import '/resources/pages/account_detail_orders_page.dart';
 import '/resources/pages/account_profile_update_page.dart';
-import '/resources/themes/styles/color_styles.dart';
+import '/resources/themes/color_styles.dart';
 import 'package:nylo_framework/nylo_framework.dart';
-import 'package:wp_json_api/models/responses/wp_user_info_response.dart';
 
 class ProfilePage extends NyStatefulWidget<ProfileController> {
   static RouteView path = ("/profile", (_) => ProfilePage());
@@ -24,16 +23,15 @@ class ProfilePage extends NyStatefulWidget<ProfileController> {
 }
 
 class _ProfilePageState extends NyPage<ProfilePage> {
-  WPUserInfoResponse? wpUserInfoResponse;
-
+  /// Required: `ProfileController`'s `confirmAction` / `lockRelease` /
+  /// `showToastSuccess` reach this page through the event bus, so the page must
+  /// be state managed for Logout and Delete Account to do anything.
   @override
-  get init => () async {
-    wpUserInfoResponse = await wpFetchUserDetails();
-  };
+  bool get stateManaged => true;
 
   @override
   Widget view(BuildContext context) {
-    ColorStyles color = ThemeColor.get(context);
+    ColorStyles color = ThemeColorResolver.get(context);
     return Scaffold(
       appBar: AppBar(
         title: Text("Profile".tr()),
@@ -48,7 +46,7 @@ class _ProfilePageState extends NyPage<ProfilePage> {
                 Icon(
                   Icons.person,
                   size: 100,
-                  color: color.primaryAccent,
+                  color: color.general.primaryAccent,
                 ),
                 ListTile(
                   title: Text("Account Details".tr()).fontWeightBold(),

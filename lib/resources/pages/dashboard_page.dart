@@ -9,6 +9,7 @@
 //  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
 import 'package:flutter/material.dart';
+import '/resources/widgets/app_loader_widget.dart';
 import 'package:wp_json_api/wp_json_api.dart';
 import '/app/controllers/dashboard_controller.dart';
 import '/bootstrap/helpers.dart';
@@ -20,6 +21,7 @@ import '/resources/widgets/my_classes_widget.dart';
 import '/resources/widgets/ny_tabbed_layout_widget.dart';
 import '/resources/widgets/woosignal_ui.dart';
 import 'package:nylo_framework/nylo_framework.dart';
+import '/bootstrap/wp_json_api_errors.dart';
 import 'package:woosignal/models/response/order.dart';
 import 'package:wp_json_api/models/responses/wp_user_info_response.dart';
 
@@ -30,13 +32,26 @@ class DashboardPage extends NyStatefulWidget<DashboardController> {
 }
 
 class _DashboardPageState extends NyPage<DashboardPage> {
+  /// Shown full-page while `get init` runs, and whenever `setLoading()` is set
+  /// on this page. Uses the app's own spinner so every loading surface matches.
+  @override
+  LoadingStyle get loadingStyle =>
+      LoadingStyle.normal(child: Scaffold(body: Center(child: AppLoaderWidget())));
+
   WPUserInfoResponse? _wpUserInfoResponse;
   List<Order> _ordersUpcoming = [], _ordersPast = [], _allOrders = [];
 
   @override
   get init => () async {
-    _wpUserInfoResponse = await wpFetchUserDetails();
+    try {
+      _wpUserInfoResponse = await wpFetchUserDetails();
+    } on Exception catch (e) {
+      // An expired session logs the member out.
+      if (await showWpJsonApiError(context, e)) return;
+    }
 
+    // WooSignal answers with the logged in member's own orders (it checks
+    // their token), whatever customer id is sent.
     String? userId = await WPJsonAPI.wpUserId();
     if (userId != null) {
       _allOrders = await appWooSignal(
@@ -114,7 +129,7 @@ class _DashboardPageState extends NyPage<DashboardPage> {
                           child: Icon(
                             Icons.person,
                             size: 40,
-                            color: ThemeColor.get(context).primaryAccent,
+                            color: ThemeColorResolver.get(context).general.primaryAccent,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.grey.shade200,
@@ -183,7 +198,7 @@ class _DashboardPageState extends NyPage<DashboardPage> {
                   MyClasses(
                     orders: _allOrders,
                   ),
-                  AboutTab()
+                  AboutTab(controller: widget.controller)
                 ],
               ),
             ],

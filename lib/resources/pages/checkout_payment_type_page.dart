@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import '/app/models/checkout_session.dart';
 import '/app/models/payment_type.dart';
 import '/bootstrap/helpers.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/safearea_widget.dart';
 import '/resources/widgets/woosignal_ui.dart';
 import 'package:nylo_framework/nylo_framework.dart';
@@ -122,7 +122,7 @@ class _CheckoutPaymentTypePageState extends NyPage<CheckoutPaymentTypePage> {
                                       onTap: () {
                                         CheckoutSession.getInstance
                                             .paymentType = paymentType;
-                                        Navigator.pop(context);
+                                        pop();
                                       },
                                     );
                                   },
@@ -131,14 +131,14 @@ class _CheckoutPaymentTypePageState extends NyPage<CheckoutPaymentTypePage> {
                                   ),
                                 ),
                         ),
-                        LinkButton(
-                          title: trans("CANCEL"),
-                          action: () => Navigator.pop(context),
+                        Button.textOnly(
+                          text: trans("CANCEL"),
+                          onPressed: () => pop(),
                         ),
                       ],
                     ),
                     decoration: BoxDecoration(
-                      color: ThemeColor.get(context).background,
+                      color: ThemeColorResolver.get(context).general.background,
                       borderRadius: BorderRadius.circular(10),
                       boxShadow:
                           (Theme.of(context).brightness == Brightness.light)

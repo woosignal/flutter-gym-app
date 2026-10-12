@@ -34,7 +34,6 @@ class _CustomerCountriesPageState extends NyPage<CustomerCountriesPage> {
   _getDefaultShipping() async {
     _defaultShipping = await getDefaultShipping();
     _activeShippingResults = _defaultShipping;
-    setState(() {});
   }
 
   @override
@@ -55,13 +54,13 @@ class _CustomerCountriesPageState extends NyPage<CustomerCountriesPage> {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.1),
+                      color: Colors.grey.withValues(alpha: 0.1),
                       spreadRadius: 2,
                       blurRadius: 3,
                       offset: Offset(0, 2),
                     ),
                   ],
-                  color: ThemeColor.get(context).background),
+                  color: ThemeColorResolver.get(context).general.background),
               height: 60,
               child: Row(
                 children: [
@@ -156,7 +155,7 @@ class _CustomerCountriesPageState extends NyPage<CustomerCountriesPage> {
             splashColor: Colors.grey,
             highlightColor: Colors.black12,
             onTap: () {
-              Navigator.pop(context);
+              pop();
               _popWithShippingResult(defaultShipping, state: state);
             },
           );
@@ -175,6 +174,6 @@ class _CustomerCountriesPageState extends NyPage<CustomerCountriesPage> {
       defaultShipping.states = [];
       defaultShipping.states.add(state);
     }
-    Navigator.pop(context, defaultShipping);
+    pop(result: defaultShipping);
   }
 }

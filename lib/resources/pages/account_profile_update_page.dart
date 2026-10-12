@@ -9,10 +9,12 @@
 //  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
 import 'package:flutter/material.dart';
+import '/resources/widgets/app_loader_widget.dart';
 
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/woosignal_ui.dart';
 import 'package:nylo_framework/nylo_framework.dart';
+import '/bootstrap/wp_json_api_errors.dart';
 import 'package:wp_json_api/models/responses/wp_user_info_response.dart';
 import 'package:wp_json_api/models/responses/wp_user_info_updated_response.dart';
 import 'package:wp_json_api/wp_json_api.dart';
@@ -24,6 +26,12 @@ class AccountProfileUpdatePage extends NyStatefulWidget {
 }
 
 class _AccountProfileUpdatePageState extends NyPage<AccountProfileUpdatePage> {
+  /// Shown full-page while `get init` runs, and whenever `setLoading()` is set
+  /// on this page. Uses the app's own spinner so every loading surface matches.
+  @override
+  LoadingStyle get loadingStyle =>
+      LoadingStyle.normal(child: Scaffold(body: Center(child: AppLoaderWidget())));
+
 
   final TextEditingController _tfFirstName = TextEditingController(),
       _tfLastName = TextEditingController();
@@ -34,11 +42,18 @@ class _AccountProfileUpdatePageState extends NyPage<AccountProfileUpdatePage> {
   };
 
   _fetchUserDetails() async {
-    WPUserInfoResponse wpUserInfoResponse =
-        await WPJsonAPI.instance.api((request) => request.wpGetUserInfo());
+    WPUserInfoResponse? wpUserInfoResponse;
+    try {
+      wpUserInfoResponse =
+          await WPJsonAPI.instance.api((request) => request.wpGetUserInfo());
+    } on Exception catch (e) {
+      // An expired session logs the member out.
+      await showWpJsonApiError(context, e);
+      return;
+    }
 
-    _tfFirstName.text = wpUserInfoResponse.data?.firstName ?? "";
-    _tfLastName.text = wpUserInfoResponse.data?.lastName ?? "";
+    _tfFirstName.text = wpUserInfoResponse?.data?.firstName ?? "";
+    _tfLastName.text = wpUserInfoResponse?.data?.lastName ?? "";
   }
 
   @override
@@ -87,10 +102,13 @@ class _AccountProfileUpdatePageState extends NyPage<AccountProfileUpdatePage> {
                               Padding(
                                 padding: EdgeInsets.only(top: 5),
                               ),
-                              AccentButton(
-                                title: trans("Update Details"),
-                                isLoading: isLoading(),
-                                action: _updateDetails,
+                              Button.accent(
+                                text: trans("Update Details"),
+                                isLoading: isLocked('update_details'),
+                                onPressed: () async {
+                                  await lockRelease('update_details',
+                                      perform: _updateDetails);
+                                },
                               )
                             ],
                           ),
@@ -111,19 +129,18 @@ class _AccountProfileUpdatePageState extends NyPage<AccountProfileUpdatePage> {
     try {
       wpUserInfoUpdatedResponse = await WPJsonAPI.instance.api((request) =>
           request.wpUpdateUserInfo(firstName: firstName, lastName: lastName));
-    } on Exception catch (_) {
-      showToastNotification(context,
-          title: trans("Invalid details"),
-          description: trans("Please check your email and password"),
-          style: ToastNotificationStyleType.danger);
+    } on Exception catch (e) {
+      await showWpJsonApiError(context, e);
+      return;
     }
 
-    if (wpUserInfoUpdatedResponse?.status == 200) return;
+    // Errors throw above
+    if (wpUserInfoUpdatedResponse == null) return;
 
     showToastNotification(context,
         title: trans("Success"),
         description: trans("Account updated"),
-        style: ToastNotificationStyleType.success);
-    Navigator.pop(context);
+        id: 'success');
+    pop();
   }
 }

@@ -5,6 +5,7 @@ import '/app/models/cart.dart';
 import '/app/models/cart_line_item.dart';
 import '/app/models/checkout_session.dart';
 import '/app/models/customer_address.dart';
+import '/resources/pages/checkout_confirmation_page.dart';
 
 class AddToCartEvent implements NyEvent {
   @override
@@ -19,7 +20,7 @@ class DefaultListener extends NyListener {
     DateTime day = event['day'];
     Product gymClass = event['gym_class'];
 
-    Cart.getInstance.clear();
+    await Cart.getInstance.clear();
     CartLineItem cartLineItem =
         CartLineItem.fromProduct(quantityAmount: 1, product: gymClass);
 
@@ -55,6 +56,6 @@ class DefaultListener extends NyListener {
           sfCustomerAddress;
     }
     CheckoutSession.getInstance.eventDay = formatToDateTime(day);
-    routeTo('/checkout');
+    routeTo(CheckoutConfirmationPage.path);
   }
 }

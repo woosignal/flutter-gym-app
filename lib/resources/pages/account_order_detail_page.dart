@@ -9,6 +9,7 @@
 //  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
 import 'package:flutter/material.dart';
+import '/resources/widgets/app_loader_widget.dart';
 import '/app/controllers/account_order_detail_controller.dart';
 import '/bootstrap/helpers.dart';
 import '/resources/widgets/safearea_widget.dart';
@@ -24,6 +25,12 @@ class AccountOrderDetailPage
 }
 
 class _AccountOrderDetailPageState extends NyPage<AccountOrderDetailPage> {
+  /// Shown full-page while `get init` runs, and whenever `setLoading()` is set
+  /// on this page. Uses the app's own spinner so every loading surface matches.
+  @override
+  LoadingStyle get loadingStyle =>
+      LoadingStyle.normal(child: Scaffold(body: Center(child: AppLoaderWidget())));
+
 
   @override
   get init => () async {
@@ -37,7 +44,7 @@ class _AccountOrderDetailPageState extends NyPage<AccountOrderDetailPage> {
         leading: Container(
           child: IconButton(
             icon: Icon(Icons.arrow_back_ios),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => pop(),
           ),
           margin: EdgeInsets.only(left: 0),
         ),

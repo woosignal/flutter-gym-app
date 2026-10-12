@@ -8,6 +8,7 @@ class Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Placeholder logo - replace assets/images/logo.png with your own.
     return Image.asset(
       "logo.png",
       height: height ?? 100,

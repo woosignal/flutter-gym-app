@@ -7,21 +7,31 @@ import 'package:woosignal/woosignal.dart';
 
 class FirebaseProvider implements NyProvider {
   @override
-  boot(Nylo nylo) async {
-    return null;
+  setup(Nylo nylo) async {
+    return nylo;
   }
 
   @override
-  afterBoot(Nylo nylo) async {
+  boot(Nylo nylo) async {
     bool? firebaseFcmIsEnabled =
         AppHelper.instance.appConfig?.firebaseFcmIsEnabled;
     firebaseFcmIsEnabled ??= getEnv('FCM_ENABLED', defaultValue: false);
 
     if (firebaseFcmIsEnabled != true) return;
 
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    // DefaultFirebaseOptions.currentPlatform throws an UnsupportedError when
+    // the gym has FCM enabled but no Firebase config on woosignal.com.
+    // That is an Error, not an Exception, so catch broadly here - a
+    // misconfigured Firebase must never stop the app from booting.
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } catch (e) {
+      NyLogger.error("Firebase failed to initialize, push notifications "
+          "are disabled for this session: $e");
+      return;
+    }
 
     FirebaseMessaging messaging = FirebaseMessaging.instance;
     NotificationSettings settings = await messaging.requestPermission(

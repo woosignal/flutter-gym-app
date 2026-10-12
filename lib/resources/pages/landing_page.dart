@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '/resources/pages/login_page.dart';
 import '/resources/pages/register_page.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/safearea_widget.dart';
 import '/resources/widgets/video_background_player_widget.dart';
 import '/resources/widgets/woosignal_ui.dart';
@@ -27,7 +27,9 @@ class LandingPage extends NyStatefulWidget {
 }
 
 class _LandingPageState extends NyPage<LandingPage> {
-  WooSignalApp wooSignalApp = AppHelper.instance.appConfig!;
+  /// Read lazily and nullable: `appConfig` is null when the WooSignal boot call
+  /// failed, and a field initialiser would take the whole page down with it.
+  WooSignalApp? get wooSignalApp => AppHelper.instance.appConfig;
 
   @override
   Widget view(BuildContext context) {
@@ -38,7 +40,7 @@ class _LandingPageState extends NyPage<LandingPage> {
             VideoBackgroundPlayerWidget(
               color: Colors.tealAccent,
               opacity: 0.7,
-            ).faderBottom(5, color: Colors.teal),
+            ).faderBottom(strength: 1.0, color: Colors.teal),
             SafeAreaWidget(
               child: Container(
                 color: Colors.transparent,
@@ -52,7 +54,7 @@ class _LandingPageState extends NyPage<LandingPage> {
                       ).paddingOnly(bottom: 20),
                       Text(
                               "Welcome to {{name}}".tr(arguments: {
-                                "name": wooSignalApp.appName ?? "WooGym"
+                                "name": wooSignalApp?.appName ?? "WooGym"
                               }),
                               style: textTheme.headlineLarge!
                                   .copyWith(color: Colors.white))
@@ -65,14 +67,18 @@ class _LandingPageState extends NyPage<LandingPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          PrimaryButton(
-                            action: () => routeTo(LoginPage.path),
-                            title: 'Login'.tr().toUpperCase(),
-                          ).flexible(),
-                          PrimaryButton(
-                            action: () => routeTo(RegisterPage.path),
-                            title: 'Register'.tr().toUpperCase(),
-                          ).flexible(),
+                          Flexible(
+                            child: Button.primary(
+                              onPressed: () => routeTo(LoginPage.path),
+                              text: 'Login'.tr().toUpperCase(),
+                            ),
+                          ),
+                          Flexible(
+                            child: Button.primary(
+                              onPressed: () => routeTo(RegisterPage.path),
+                              text: 'Register'.tr().toUpperCase(),
+                            ),
+                          ),
                         ],
                       ).withGap(20)
                     ],

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:nylo_framework/nylo_framework.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '/bootstrap/app_helper.dart';
 import 'controller.dart';
 
@@ -9,7 +8,8 @@ class DashboardController extends Controller {
 
   /// Show the location on Google Maps
   showLocationOnGoogleMaps() async {
-    await launchUrl(Uri.parse(getEnv('GYM_LOCATION')));
+    await openUrl(getEnv('GYM_LOCATION'),
+        mode: UrlLaunchModeType.platformDefault);
   }
 
   /// Show the website
@@ -18,7 +18,8 @@ class DashboardController extends Controller {
       NyLogger.debug("Your app base url is not set");
       return;
     }
-    await launchUrl(Uri.parse(_appHelper.appConfig!.wpLoginBaseUrl!));
+    await openUrl(_appHelper.appConfig!.wpLoginBaseUrl!,
+        mode: UrlLaunchModeType.platformDefault);
   }
 
   /// Show the contact us modal
@@ -37,18 +38,20 @@ class DashboardController extends Controller {
                       context: context,
                       color: Colors.grey.shade300,
                       tiles: [
-                        ListTile(
-                          leading: Icon(Icons.phone),
-                          title: Text("Call us".tr()),
-                          onTap: () async => await _launchPhoneCall(
-                              getEnv('GYM_PHONE_NUMBER')),
-                        ),
-                        ListTile(
-                          leading: Icon(Icons.email),
-                          title: Text("Email us".tr()),
-                          onTap: () async =>
-                              await _launchEmail(getEnv('GYM_EMAIL_ADDRESS')),
-                        ),
+                        if (getEnv('GYM_PHONE_NUMBER') != null)
+                          ListTile(
+                            leading: Icon(Icons.phone),
+                            title: Text("Call us".tr()),
+                            onTap: () async => await _launchPhoneCall(
+                                getEnv('GYM_PHONE_NUMBER')),
+                          ),
+                        if (getEnv('GYM_EMAIL_ADDRESS') != null)
+                          ListTile(
+                            leading: Icon(Icons.email),
+                            title: Text("Email us".tr()),
+                            onTap: () async =>
+                                await _launchEmail(getEnv('GYM_EMAIL_ADDRESS')),
+                          ),
                       ]).toList()),
             ),
           );
@@ -56,18 +59,12 @@ class DashboardController extends Controller {
   }
 
   _launchPhoneCall(String phoneNumber) async {
-    final Uri launchUri = Uri(
-      scheme: 'tel',
-      path: phoneNumber,
-    );
-    await launchUrl(launchUri);
+    await openUrl(Uri(scheme: 'tel', path: phoneNumber).toString(),
+        mode: UrlLaunchModeType.platformDefault);
   }
 
   _launchEmail(String email) async {
-    final Uri launchUri = Uri(
-      scheme: 'mailto',
-      path: email,
-    );
-    await launchUrl(launchUri);
+    await openUrl(Uri(scheme: 'mailto', path: email).toString(),
+        mode: UrlLaunchModeType.platformDefault);
   }
 }

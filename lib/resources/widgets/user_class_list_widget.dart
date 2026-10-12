@@ -14,7 +14,7 @@ import '/app/events/add_to_cart_event.dart';
 import '/bootstrap/extensions.dart';
 import '/bootstrap/helpers.dart';
 import '/resources/pages/admin_class_detail_page.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/cached_image_widget.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 import 'package:woosignal/models/response/product.dart';
@@ -43,7 +43,7 @@ class _UserClassListState extends NyState<UserClassList> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget view(BuildContext context) {
     bool classAvailable = widget.day.isInFuture();
     if (!checkIfProductIsAvailableOnDate(widget.gymClass, widget.day)) {
       classAvailable = false;
@@ -115,15 +115,15 @@ class _UserClassListState extends NyState<UserClassList> {
                                       height: 150,
                                       width: double.infinity,
                                       fit: BoxFit.cover,
-                                    ).faderBottom(5,
-                                        color: ThemeColor.get(context)
-                                            .primaryAccent),
+                                    ).faderBottom(strength: 1.0,
+                                        color: ThemeColorResolver.get(context)
+                                            .general.primaryAccent),
                                   ),
                                   Container(
                                     padding: EdgeInsets.symmetric(vertical: 16),
                                     decoration: BoxDecoration(
                                       color:
-                                          ThemeColor.get(context).primaryAccent,
+                                          ThemeColorResolver.get(context).general.primaryAccent,
                                     ),
                                     child: Row(
                                       children: [
@@ -187,7 +187,7 @@ class _UserClassListState extends NyState<UserClassList> {
                                   color: Colors.white,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.grey.withOpacity(0.1),
+                                      color: Colors.grey.withValues(alpha: 0.1),
                                       spreadRadius: 1,
                                       blurRadius: 3,
                                       offset: Offset(0, -3),
@@ -196,9 +196,9 @@ class _UserClassListState extends NyState<UserClassList> {
                                 ),
                                 padding: EdgeInsets.symmetric(
                                     vertical: 8, horizontal: 8),
-                                child: AccentButton(
-                                  title: "Book class".tr(),
-                                  action: () async {
+                                child: Button.accent(
+                                  text: "Book class".tr(),
+                                  onPressed: () async {
                                     pop();
                                     await event<AddToCartEvent>(data: {
                                       "gym_class": widget.gymClass,
@@ -226,7 +226,7 @@ class _UserClassListState extends NyState<UserClassList> {
           border: Border.all(
               color: !classAvailable
                   ? Colors.grey.shade400
-                  : context.colorStyles.primaryAccent),
+                  : context.colorStyles.general.primaryAccent),
           borderRadius: BorderRadius.all(Radius.circular(12)),
         ),
         child: Column(

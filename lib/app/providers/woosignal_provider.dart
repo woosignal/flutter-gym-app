@@ -1,5 +1,4 @@
 import 'package:nylo_framework/nylo_framework.dart';
-import 'package:woosignal/models/response/woosignal_app.dart';
 import 'package:woosignal/woosignal.dart';
 import 'package:wp_json_api/wp_json_api.dart';
 
@@ -10,18 +9,17 @@ import '../../config/localization.dart';
 class WoosignalProvider implements NyProvider {
 
   @override
-  boot(Nylo nylo) async {
+  setup(Nylo nylo) async {
 
     await WooSignal.instance
         .init(
-      appKey: getEnv('APP_KEY'),
+      appKey: getEnv('WOOSIGNAL_APP_KEY'),
       debugMode: getEnv('APP_DEBUG'),
       encryptKey: getEnv('ENCRYPT_KEY'),
       encryptSecret: getEnv('ENCRYPT_SECRET'),
     );
 
     AppHelper.instance.appConfig = WooSignalApp();
-    AppHelper.instance.appConfig?.themeFont = "Poppins";
     AppHelper.instance.appConfig?.themeColors = {
       'light': {
         'background': '0xFFFFFFFF',
@@ -77,16 +75,16 @@ class WoosignalProvider implements NyProvider {
     }
 
     await NyLocalization.instance.init(
-      localeType: localeType,
+      localeType: LocalizationConfig.localeType,
       languageCode: locale.languageCode,
-      assetsDirectory: assetsDirectory,
+      assetsDirectory: LocalizationConfig.assetsDirectory,
     );
    
      return nylo;
   }
   
   @override
-  afterBoot(Nylo nylo) async {
+  boot(Nylo nylo) async {
    
      // Called after Nylo has finished booting
      // ...

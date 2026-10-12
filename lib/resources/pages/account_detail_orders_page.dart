@@ -10,11 +10,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:wp_json_api/wp_json_api.dart';
-import '/app/controllers/customer_orders_loader_controller.dart';
 import '/bootstrap/helpers.dart';
 import '/resources/pages/account_order_detail_page.dart';
 import '/resources/widgets/safearea_widget.dart';
 import 'package:nylo_framework/nylo_framework.dart';
+import 'package:woosignal/models/response/order.dart';
 
 class AccountDetailOrdersPage extends NyStatefulWidget {
   static RouteView path = ("/account-orders", (_) => AccountDetailOrdersPage());
@@ -23,13 +23,6 @@ class AccountDetailOrdersPage extends NyStatefulWidget {
 }
 
 class _AccountDetailOrdersPageState extends NyPage<AccountDetailOrdersPage> {
-  final CustomerOrdersLoaderController _customerOrdersLoaderController =
-      CustomerOrdersLoaderController();
-
-  @override
-  get init => () async {
-    await fetchOrders();
-  };
 
   @override
   Widget view(BuildContext context) {
@@ -38,8 +31,9 @@ class _AccountDetailOrdersPageState extends NyPage<AccountDetailOrdersPage> {
         title: Text("Orders".tr()),
       ),
       body: SafeAreaWidget(
-        child: NyPullToRefresh(
-          child: (context, order) {
+        child: CollectionView<Order>.pullable(
+          builder: (context, item) {
+            final Order order = item.data;
             return Card(
               child: ListTile(
                 contentPadding: EdgeInsets.only(
@@ -121,9 +115,7 @@ class _AccountDetailOrdersPageState extends NyPage<AccountDetailOrdersPage> {
               ),
             );
           },
-          data: (iteration) async {
-            return _customerOrdersLoaderController.getResults();
-          },
+          data: (iteration) async => await fetchOrders(page: iteration),
           empty: Center(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -145,18 +137,13 @@ class _AccountDetailOrdersPageState extends NyPage<AccountDetailOrdersPage> {
     );
   }
 
-  fetchOrders() async {
+  /// Fetch one page of the customer's orders. `CollectionView.pullable`
+  /// calls this with `iteration` = 1, 2, 3... as the list is pulled up.
+  Future<List<Order>> fetchOrders({required int page}) async {
     String? userId = await WPJsonAPI.wpUserId();
-    if (userId == null) return;
+    if (userId == null) return [];
 
-    await _customerOrdersLoaderController.loadOrders(
-        hasResults: (result) {
-          if (result == false) {
-            return false;
-          }
-          return true;
-        },
-        didFinish: () {},
-        userId: userId);
+    return await appWooSignal((api) =>
+        api.getOrders(customer: int.parse(userId), page: page, perPage: 50));
   }
 }

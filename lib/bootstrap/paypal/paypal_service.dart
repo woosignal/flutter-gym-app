@@ -36,15 +36,33 @@ class PaypalServices {
         'message': "Success",
         'token': body["access_token"]
       };
-    } on DioException {
+    } on DioException catch (e, stackTrace) {
+      // Only 401/403 actually mean bad credentials. Reporting a timeout or a
+      // 5xx as "credentials incorrect" sends merchants hunting a config problem
+      // that isn't there.
+      int? statusCode = e.response?.statusCode;
+      bool isAuthFailure = statusCode == 401 || statusCode == 403;
+
+      NyLogger.error(
+        "PayPal getAccessToken failed "
+        "(status: ${statusCode ?? 'none'}, type: ${e.type}): ${e.message}\n"
+        "$stackTrace",
+      );
+
       return {
         'error': true,
-        'message': "Your PayPal credentials seems incorrect"
+        'message': isAuthFailure
+            ? "Your PayPal credentials seems incorrect"
+            : "Unable to reach PayPal, please try again shortly."
       };
-    } catch (e) {
+    } catch (e, stackTrace) {
+      // Previously swallowed silently and blamed the user's connection, which
+      // is wrong for a PayPal API or parsing failure and left nothing to debug.
+      NyLogger.error("PayPal getAccessToken failed: $e\n$stackTrace");
+
       return {
         'error': true,
-        'message': "Unable to proceed, check your internet connection."
+        'message': "Unable to proceed, please try again shortly."
       };
     }
   }
@@ -86,13 +104,22 @@ class PaypalServices {
         return {"executeUrl": executeUrl, "approvalUrl": approvalUrl};
       }
       return {};
-    } on DioException catch (e) {
+    } on DioException catch (e, stackTrace) {
+      NyLogger.error(
+        "PayPal createPaypalPayment failed "
+        "(status: ${e.response?.statusCode ?? 'none'}, type: ${e.type}): "
+        "${e.message}\n${e.response?.data}\n$stackTrace",
+      );
+
       return {
         'error': true,
         'message': "Payment Failed.",
         'data': e.response?.data,
       };
-    } catch (e) {
+    } catch (e, stackTrace) {
+      // Rethrown deliberately, but log first — callers do not wrap this and an
+      // uncaught error here surfaces with no record of what actually failed.
+      NyLogger.error("PayPal createPaypalPayment failed: $e\n$stackTrace");
       rethrow;
     }
   }
@@ -114,14 +141,33 @@ class PaypalServices {
 
       final body = response.data;
       return {'error': false, 'message': "Success", 'data': body};
-    } on DioException catch (e) {
+    } on DioException catch (e, stackTrace) {
+      // Payment CAPTURE path. If this fails the buyer may already have approved
+      // the payment, so the log is the only record tying the attempt to a payer.
+      NyLogger.error(
+        "PayPal executePayment failed for payerId=$payerId "
+        "(status: ${e.response?.statusCode ?? 'none'}, type: ${e.type}): "
+        "${e.message}\n${e.response?.data}\n$stackTrace",
+      );
+
       return {
         'error': true,
         'message': "Payment Failed.",
         'data': e.response?.data,
       };
-    } catch (e) {
-      return {'error': true, 'message': e, 'exception': true, 'data': null};
+    } catch (e, stackTrace) {
+      NyLogger.error(
+        "PayPal executePayment failed for payerId=$payerId: $e\n$stackTrace",
+      );
+
+      // 'message' must stay a String — it is rendered to the user, and a raw
+      // exception object here leaks "Exception: ..." into the UI.
+      return {
+        'error': true,
+        'message': "Payment Failed.",
+        'exception': true,
+        'data': null,
+      };
     }
   }
 }

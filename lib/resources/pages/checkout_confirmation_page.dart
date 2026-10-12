@@ -17,7 +17,7 @@ import '/app/models/payment_type.dart';
 import '/bootstrap/app_helper.dart';
 import '/bootstrap/helpers.dart';
 import '/resources/widgets/app_loader_widget.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/checkout_coupon_amount_widget.dart';
 import '/resources/widgets/checkout_payment_type_widget.dart';
 import '/resources/widgets/checkout_select_coupon_widget.dart';
@@ -32,19 +32,45 @@ import 'package:woosignal/models/response/woosignal_app.dart';
 class CheckoutConfirmationPage extends NyStatefulWidget {
   static RouteView path = ("/checkout", (_) => CheckoutConfirmationPage());
 
+  /// Actions the payment providers fire at this page with
+  /// `stateAction(CheckoutConfirmationPage.<action>, state: CheckoutConfirmationPage.path)`.
+  static const String actionSetLoading = "set_loading";
+  static const String actionRefresh = "refresh";
+  static const String actionToast = "toast";
+
   CheckoutConfirmationPage() : super(child: () => _CheckoutConfirmationPageState());
 }
 
 class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
 
-  bool _showFullLoader = true, _isProcessingPayment = false;
   final List<TaxRate> _taxRates = [];
   TaxRate? _taxRate;
   final WooSignalApp? _wooSignalApp = AppHelper.instance.appConfig;
 
   @override
+  bool get stateManaged => true;
+
+  @override
+  Map<String, Function> get stateActions => {
+    CheckoutConfirmationPage.actionSetLoading: (bool value) => setLoading(value),
+    CheckoutConfirmationPage.actionRefresh: () => setState(() {}),
+    // Every caller of this action reports a failure, so it defaults to the
+    // 'danger' style - showToast()'s own default is 'success', which would
+    // paint "Something went wrong" with a green tick. Pass `"id"` in the data
+    // map to use another registered style (see config/toast_notification.dart).
+    CheckoutConfirmationPage.actionToast: (data) => showToast(
+          id: data['id'] ?? 'danger',
+          title: data['title'],
+          description: data['description'],
+        ),
+  };
+
+  @override
+  LoadingStyle get loadingStyle => LoadingStyle.normal(child: _fullPageLoader());
+
+  @override
   get init => () async {
-    
+
     CheckoutSession.getInstance.coupon = null;
     List<PaymentType?> paymentTypes = await getPaymentTypes();
 
@@ -54,13 +80,27 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
           (paymentType) => paymentType?.id == 1,
           orElse: () => paymentTypes.first);
     }
-    _getTaxes();
+    await _getTaxes();
   };
 
-  reloadState({required bool showLoader}) {
-    setState(() {
-      _showFullLoader = showLoader;
-    });
+  Widget _fullPageLoader() {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            AppLoaderWidget(),
+            Padding(
+              padding: const EdgeInsets.only(top: 15),
+              child: Text(
+                "${trans("One moment")}...",
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            )
+          ],
+        ),
+      ),
+    );
   }
 
   _getTaxes() async {
@@ -81,17 +121,11 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
     }
 
     if (_taxRates.isEmpty) {
-      setState(() {
-        _showFullLoader = false;
-      });
       return;
     }
 
     if (CheckoutSession.getInstance.billingDetails == null ||
         CheckoutSession.getInstance.billingDetails!.shippingAddress == null) {
-      setState(() {
-        _showFullLoader = false;
-      });
       return;
     }
     CustomerCountry? shippingCountry = CheckoutSession
@@ -100,8 +134,6 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
         CheckoutSession.getInstance.billingDetails!.shippingAddress!.postalCode;
 
     if (shippingCountry == null) {
-      _showFullLoader = false;
-      setState(() {});
       return;
     }
 
@@ -143,34 +175,11 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
     if (taxRate != null) {
       _taxRate = taxRate;
     }
-    setState(() {
-      _showFullLoader = false;
-    });
   }
 
   @override
   Widget view(BuildContext context) {
     CheckoutSession checkoutSession = CheckoutSession.getInstance;
-
-    if (_showFullLoader == true) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              AppLoaderWidget(),
-              Padding(
-                padding: const EdgeInsets.only(top: 15),
-                child: Text(
-                  "${trans("One moment")}...",
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              )
-            ],
-          ),
-        ),
-      );
-    }
 
     return Scaffold(
       appBar: AppBar(
@@ -181,7 +190,7 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
             icon: Icon(Icons.arrow_back_ios),
             onPressed: () {
               CheckoutSession.getInstance.coupon = null;
-              Navigator.pop(context);
+              pop();
             },
           ),
           margin: EdgeInsets.only(left: 0),
@@ -202,11 +211,10 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
                   CheckoutUserDetailsWidget(
                     context: context,
                     checkoutSession: checkoutSession,
-                    resetState: () {
-                      setState(() {
-                        _showFullLoader = true;
-                      });
-                      _getTaxes();
+                    resetState: () async {
+                      setLoading(true);
+                      await _getTaxes();
+                      setLoading(false);
                     },
                   ),
                   CheckoutPaymentTypeWidget(
@@ -223,7 +231,7 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
                   Container(
                     height: 150,
                     decoration: BoxDecoration(
-                      color: ThemeColor.get(context).background,
+                      color: ThemeColorResolver.get(context).general.background,
                     ),
                     padding: EdgeInsets.symmetric(vertical: 16),
                     margin: EdgeInsets.only(top: 20),
@@ -274,8 +282,8 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
                                             .textTheme
                                             .bodySmall!
                                             .copyWith(
-                                              color: ThemeColor.get(context)
-                                                  .primaryAccent,
+                                              color: ThemeColorResolver.get(context)
+                                                  .general.primaryAccent,
                                               fontSize: 12,
                                             ),
                                       ),
@@ -307,11 +315,14 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
                     Divider(color: Colors.grey.shade100),
                     CheckoutTotal(title: trans("Total"), taxRate: _taxRate),
                     Padding(padding: EdgeInsets.only(bottom: 8)),
-                    AccentButton(
-                      title: _isProcessingPayment
-                          ? "${trans("PROCESSING")}..."
-                          : trans("CHECKOUT"),
-                      action: _isProcessingPayment ? null : _handleCheckout,
+                    Button.accent(
+                      isLoading: isLocked('payment'),
+                      text: trans("CHECKOUT"),
+                      onPressed: () async {
+                        await lockRelease('payment', perform: () async {
+                          await _handleCheckout();
+                        });
+                      },
                     ),
                   ],
                 ),
@@ -334,8 +345,7 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
         context,
         title: trans("Oops"),
         description: trans("Please select add your billing address to proceed"),
-        style: ToastNotificationStyleType.warning,
-        icon: Icons.local_shipping,
+        id: 'warning',
       );
       return;
     }
@@ -346,8 +356,7 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
         context,
         title: trans("Oops"),
         description: trans("Your billing details are incomplete"),
-        style: ToastNotificationStyleType.warning,
-        icon: Icons.local_shipping,
+        id: 'warning',
       );
       return;
     }
@@ -357,8 +366,7 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
         context,
         title: trans("Oops"),
         description: trans("Please select a payment method to proceed"),
-        style: ToastNotificationStyleType.warning,
-        icon: Icons.payment,
+        id: 'warning',
       );
       return;
     }
@@ -369,28 +377,16 @@ class _CheckoutConfirmationPageState extends NyPage<CheckoutConfirmationPage> {
       showToastNotification(context,
           title: trans("Sorry"),
           description: trans("Retry later"),
-          style: ToastNotificationStyleType.info,
+          id: 'info',
           duration: Duration(seconds: 3));
       return;
     }
 
-    if (_isProcessingPayment == true) {
-      return;
-    }
-
-    setState(() {
-      _isProcessingPayment = true;
-    });
-
     try {
-      await checkoutSession.paymentType!
-          .pay(context, state: this, taxRate: _taxRate);
+      if (!mounted) return;
+      await checkoutSession.paymentType!.pay(context, taxRate: _taxRate);
     } on Exception catch (e) {
-      print(e.toString());
+      NyLogger.error(e.toString());
     }
-
-    setState(() {
-      _isProcessingPayment = false;
-    });
   }
 }

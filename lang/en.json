@@ -1,4 +1,41 @@
 {
+  "nylo": {
+    "form_picker": {
+      "clear": "Clear",
+      "select": "Select"
+    },
+    "journey": {
+      "of": "of",
+      "step": "Step",
+      "back": "Back",
+      "next": "Next",
+      "finish": "Finish"
+    },
+    "language_switcher": {
+      "title": "Select your language"
+    },
+    "collection_view": {
+      "no_results": "No results found",
+      "pull_up": "Pull up load",
+      "failed": "Failed to load more results",
+      "release": "Release to load more"
+    },
+    "confirm_action": {
+      "cancel": "Cancel",
+      "confirm": "Yes"
+    },
+    "page_not_found": {
+      "title": "Page Not Found",
+      "message": "Sorry, the page you have requested is not available.",
+      "go_back": "Go back"
+    },
+    "offline_banner": {
+      "message": "No internet connection"
+    }
+  },
+  "Welcome to {{name}}": "Welcome to {{name}}",
+  "Spend a minimum of {{minimumAmount}} to redeem": "Spend a minimum of {{minimumAmount}} to redeem",
+  "Spend less than {{maximumAmount}} to redeem": "Spend less than {{maximumAmount}} to redeem",
   "documentation": "documentation",
   "changelog": "changelog",
   "micro-framework for Flutter": "micro-framework for Flutter",

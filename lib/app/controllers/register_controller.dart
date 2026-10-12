@@ -1,22 +1,15 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
-import '../../config/keys.dart';
+import '../../config/storage_keys.dart';
 import '/bootstrap/app_helper.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 import 'package:woosignal/models/response/woosignal_app.dart';
 import '/app/models/user.dart';
 
 import '/resources/pages/dashboard_page.dart';
-import 'package:wp_json_api/exceptions/empty_username_exception.dart';
-import 'package:wp_json_api/exceptions/existing_user_email_exception.dart';
-import 'package:wp_json_api/exceptions/existing_user_login_exception.dart';
-import 'package:wp_json_api/exceptions/invalid_nonce_exception.dart';
-import 'package:wp_json_api/exceptions/user_already_exist_exception.dart';
-import 'package:wp_json_api/exceptions/username_taken_exception.dart';
 import 'package:wp_json_api/models/responses/wp_user_register_response.dart';
 import 'package:wp_json_api/wp_json_api.dart';
 import '/bootstrap/helpers.dart';
+import '/bootstrap/wp_json_api_errors.dart';
 import 'controller.dart';
 
 class RegisterController extends Controller {
@@ -49,95 +42,76 @@ class RegisterController extends Controller {
       email = email.trim();
     }
 
+    // Rules are `FormValidator`s with the value supplied through `data`, in the
+    // same order as before so the customer sees the same first complaint. The
+    // older list shape is not understood by NyState's validate handler, so
+    // nothing was ever checked and every form reached WordPress.
     validate(
         rules: {
-          "terms and conditions": [
-            termsAndConditionsAccepted,
-            "is_true",
-            "Invalid|Please read and accept the terms and conditions"
-          ],
-          "first name": [firstName, "not_empty|min:3"],
-          "last name": [lastName, "not_empty|min:3"],
-          "email": [email, "email"],
-          "password": [password, "min:6"],
+          "terms and conditions": FormValidator.booleanTrue(
+              message:
+                  trans("Please read and accept the terms and conditions")),
+          "first name": FormValidator()
+              .notEmpty(message: trans("Please enter your first name"))
+              .minLength(3,
+                  message:
+                      trans("Your first name must be at least 3 characters")),
+          "last name": FormValidator()
+              .notEmpty(message: trans("Please enter your last name"))
+              .minLength(3,
+                  message:
+                      trans("Your last name must be at least 3 characters")),
+          "email": FormValidator.email(
+              message: trans("Please enter a valid email address")),
+          // The store's own minimum (WP JSON API 5: 8 characters)
+          "password": FormValidator.minLength(wpMinPasswordLength,
+              message:
+                  "${trans("Your password must be at least")} $wpMinPasswordLength ${trans("characters")}"),
+        },
+        data: {
+          "terms and conditions": termsAndConditionsAccepted,
+          "first name": firstName,
+          "last name": lastName,
+          "email": email,
+          "password": password,
         },
         onSuccess: () async {
-          String username =
-              (email.replaceAll(RegExp(r'([@.])'), "")) + _randomStr(4);
-
           WPUserRegisterResponse? wpUserRegisterResponse;
           try {
+            // wcRegister creates a WooCommerce customer. No username is
+            // sent: the store generates one from the email.
             wpUserRegisterResponse = await WPJsonAPI.instance.api(
-              (request) => request.wpRegister(
+              (request) => request.wcRegister(
                 email: email.toLowerCase(),
                 password: password,
-                username: username,
+                firstName: firstName,
+                lastName: lastName,
               ),
             );
-
-            if (wpUserRegisterResponse?.data?.userToken != null) {
-
-              await WPJsonAPI.instance.api(
-                  (request) => request.wpUserAddRole(role: "customer"));
-              await WPJsonAPI.instance.api((request) =>
-                  request.wpUserRemoveRole(role: "subscriber"));
-              await WPJsonAPI.instance.api((request) =>
-                  request.wpUpdateUserInfo(
-                      firstName: firstName, lastName: lastName));
-            }
-          } on UsernameTakenException catch (e) {
-            showToastNotification(context!,
-                title: trans("Oops!"),
-                description: trans(e.message),
-                style: ToastNotificationStyleType.danger);
-          } on InvalidNonceException catch (_) {
-            showToastNotification(context!,
-                title: trans("Invalid details"),
-                description:
-                    trans("Something went wrong, please contact our store"),
-                style: ToastNotificationStyleType.danger);
-          } on ExistingUserLoginException catch (_) {
-            showToastNotification(context!,
-                title: trans("Oops!"),
-                description: trans("A user already exists"),
-                style: ToastNotificationStyleType.danger);
-          } on ExistingUserEmailException catch (_) {
-            showToastNotification(context!,
-                title: trans("Oops!"),
-                description: trans("That email is taken, try another"),
-                style: ToastNotificationStyleType.danger);
-          } on UserAlreadyExistException catch (_) {
-            showToastNotification(context!,
-                title: trans("Oops!"),
-                description: trans("A user already exists"),
-                style: ToastNotificationStyleType.danger);
-          } on EmptyUsernameException catch (e) {
-            showToastNotification(context!,
-                title: trans("Oops!"),
-                description: trans(e.message),
-                style: ToastNotificationStyleType.danger);
-          } on Exception catch (_) {
-            showToastNotification(context!,
-                title: trans("Oops!"),
-                description: trans("Something went wrong"),
-                style: ToastNotificationStyleType.danger);
-          }
-
-          if (wpUserRegisterResponse == null) {
+          } on Exception catch (e) {
+            await showWpJsonApiError(context, e);
             return;
           }
 
-          if (wpUserRegisterResponse.status != 200) {
+          // Registering answers HTTP 201, so check for the session token
+          // rather than a 200 status. Errors throw above.
+          String? token = wpUserRegisterResponse?.data?.token;
+          int? userId = wpUserRegisterResponse?.data?.user?.id;
+          if (token == null || userId == null) {
+            await showWpJsonApiError(context, Exception("No token"));
+            await clearLocalSession();
             return;
           }
 
-          // Save user to shared preferences
-          String? token = wpUserRegisterResponse.data!.userToken;
-          String userId = wpUserRegisterResponse.data!.userId.toString();
-          User user = User.fromUserAuthResponse(token: token, userId: userId);
+          // WooSignal only shows a member their own orders once it has
+          // their token.
+          await syncWooSignalCustomer();
+
+          User user = User.fromUserAuthResponse(
+              token: token, userId: userId.toString());
           await Auth.authenticate(data: user);
 
-          await NyStorage.save(Keys.userType, 'USER');
+          await NyStorage.save(StorageKeysConfig.userType, 'user');
 
           routeTo(DashboardPage.path,
               navigationType: NavigationType.pushAndForgetAll);
@@ -150,7 +124,7 @@ class RegisterController extends Controller {
     await showDialog(
       context: context!,
       builder: (context) => AlertDialog(
-        backgroundColor: ThemeColor.get(context).background,
+        backgroundColor: ThemeColorResolver.get(context).general.background,
         title: Text(trans("Actions")),
         content: Text(trans("View Terms and Conditions or Privacy policy")),
         actions: <Widget>[
@@ -173,23 +147,13 @@ class RegisterController extends Controller {
           ),
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop();
+              pop();
             },
             child: Text('Cancel'.tr()),
           ),
         ],
       ),
     );
-  }
-
-  String _randomStr(int strLen) {
-    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-    Random rnd = Random(DateTime.now().millisecondsSinceEpoch);
-    String result = "";
-    for (var i = 0; i < strLen; i++) {
-      result += chars[rnd.nextInt(chars.length)];
-    }
-    return result;
   }
 
   void showTermsAndConditions() {

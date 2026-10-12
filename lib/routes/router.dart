@@ -1,5 +1,3 @@
-import 'package:flutter_app/config/keys.dart';
-
 import '/resources/pages/not_found_page.dart';
 import '/resources/pages/account_detail_orders_page.dart';
 import '/resources/pages/admin_class_detail_page.dart';
@@ -12,15 +10,14 @@ import '/resources/pages/login_page.dart';
 import '/resources/pages/account_order_detail_page.dart';
 import '/resources/pages/account_profile_update_page.dart';
 import '/resources/pages/register_page.dart';
-import '/resources/pages/account_shipping_details_page.dart';
 import '/resources/pages/checkout_confirmation_page.dart';
 import '/resources/pages/checkout_details_page.dart';
 import '/resources/pages/checkout_payment_type_page.dart';
-import '/resources/pages/checkout_shipping_type_page.dart';
 import '/resources/pages/checkout_status_page.dart';
 import '/resources/pages/coupon_page.dart';
 import '/resources/pages/customer_countries_page.dart';
-import '/resources/pages/no_connection_page.dart';
+import '/routes/guards/admin_route_guard.dart';
+import '/routes/guards/auth_route_guard.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 
 /* App Router
@@ -29,11 +26,11 @@ import 'package:nylo_framework/nylo_framework.dart';
 | Run the below in the terminal to create new a page.
 | "dart run nylo_framework:main make:page profile_page"
 |
-| * [Tip] Add authentication 🔑
-| Run the below in the terminal to add authentication to your project.
-| "dart run scaffold_ui:main auth"
+| * [Tip] Add a route guard 🔑
+| Run the below in the terminal to create a new route guard.
+| "dart run nylo_framework:main make:route_guard check_subscription"
 |
-| Learn more https://nylo.dev/docs/6.x/router
+| Learn more https://nylo.dev/docs/7.x/router
 |-------------------------------------------------------------------------- */
 
 appRouter() => nyRoutes((router) {
@@ -42,15 +39,17 @@ appRouter() => nyRoutes((router) {
 
   router.add(ProfilePage.path);
 
-  router.add(DashboardPage.path).authenticatedRoute(when: () {
-    return Backpack.instance.read(Keys.userType) == "user";
-  });
+  // routeGuards keep a signed-out user out of the member area;
+  // authenticatedRoute(when:) picks the screen a returning member boots into.
+  router
+      .add(DashboardPage.path, routeGuards: [AuthRouteGuard()])
+      .authenticatedRoute(when: AdminRouteGuard.isMember);
 
   router.add(BookAClassPage.path);
 
-  router.add(AdminDashboardPage.path).authenticatedRoute(when: () {
-    return Backpack.instance.read(Keys.userType) == "admin";
-  });
+  router
+      .add(AdminDashboardPage.path, routeGuards: [AdminRouteGuard()])
+      .authenticatedRoute(when: AdminRouteGuard.isAdmin);
 
   router.add(AdminClassDetailPage.path);
 
@@ -63,23 +62,18 @@ appRouter() => nyRoutes((router) {
   router.add(CheckoutStatusPage.path);
 
   router.add(CheckoutDetailsPage.path,
-      transition: PageTransitionType.bottomToTop);
+      transitionType: TransitionType.bottomToTop());
 
   router.add(
       CheckoutPaymentTypePage.path,
-      transition: PageTransitionType.bottomToTop);
-
-  router.add(CheckoutShippingTypePage.path,
-      transition: PageTransitionType.bottomToTop);
+      transitionType: TransitionType.bottomToTop());
 
   router.add(CouponPage.path,
-      transition: PageTransitionType.bottomToTop);
+      transitionType: TransitionType.bottomToTop());
 
   router.add(
       CustomerCountriesPage.path,
-      transition: PageTransitionType.bottomToTop);
-
-  router.add(NoConnectionPage.path);
+      transitionType: TransitionType.bottomToTop());
 
   // Account Section
 
@@ -92,10 +86,12 @@ appRouter() => nyRoutes((router) {
       AccountProfileUpdatePage.path);
 
   router.add(
-      AccountShippingDetailsPage.path);
-
-  router.add(
       AccountDetailOrdersPage.path);
 
-      router.add(NotFoundPage.path).unknownRoute();
+      // `unknownRoute: true`, not the fluent `.unknownRoute()`: only the
+      // parameter form registers the route as the fallback. The fluent form
+      // stores it as an ordinary route and then flips a flag, leaving the
+      // router with no fallback at all, so an unrecognised route name throws
+      // instead of landing here.
+      router.add(NotFoundPage.path, unknownRoute: true);
     });

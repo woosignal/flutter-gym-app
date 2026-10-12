@@ -14,7 +14,7 @@ import '/app/models/cart_line_item.dart';
 import '/app/models/checkout_session.dart';
 import '/bootstrap/helpers.dart';
 import '/resources/widgets/app_loader_widget.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/safearea_widget.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 import 'package:woosignal/models/response/coupon.dart';
@@ -27,18 +27,16 @@ class CouponPage extends NyStatefulWidget {
 
 class _CouponPageState extends NyPage<CouponPage> {
   List<Coupon> _coupons = [];
-  bool _isLoading = false;
   final _formKey = GlobalKey<FormState>();
 
   final couponController = TextEditingController();
 
-  _showAlert({required String message, ToastNotificationStyleType? style}) {
+  _showAlert({required String message, String? style}) {
     showToastNotification(
       context,
       title: trans('Coupon'),
       description: message,
-      style: style ?? ToastNotificationStyleType.success,
-      icon: Icons.call_to_action,
+      id: style ?? 'success',
     );
   }
 
@@ -46,21 +44,17 @@ class _CouponPageState extends NyPage<CouponPage> {
     _showAlert(message: trans("Added to checkout"));
     CheckoutSession.getInstance.coupon = coupon;
 
-    Navigator.of(context).pop();
+    pop();
   }
 
   Future<void> findCoupon(String couponCode) async {
-    setState(() {
-      _isLoading = true;
-    });
+    setLoading(true, name: 'coupon');
 
     _coupons = await (appWooSignal(
       (api) => api.getCoupons(code: couponCode, perPage: 100),
     ));
 
-    setState(() {
-      _isLoading = false;
-    });
+    setLoading(false, name: 'coupon');
   }
 
   @override
@@ -104,7 +98,7 @@ class _CouponPageState extends NyPage<CouponPage> {
                         Radius.circular(8.0),
                       ),
                       borderSide: BorderSide(
-                          color: ThemeColor.get(context).primaryAccent)),
+                          color: ThemeColorResolver.get(context).general.primaryAccent)),
                   filled: true,
                   hintStyle: TextStyle(color: Colors.grey[800]),
                   hintText: trans('Add coupon code'),
@@ -115,14 +109,15 @@ class _CouponPageState extends NyPage<CouponPage> {
             SizedBox(
               height: 25,
             ),
-            (_isLoading == true)
+            isLoading(name: 'coupon')
                 ? AppLoaderWidget()
-                : PrimaryButton(
-                    action: () => _applyCoupon(checkoutSession),
-                    title: trans('Apply'),
+                : Button.primary(
+                    onPressed: () => _applyCoupon(checkoutSession),
+                    text: trans('Apply'),
                   ),
-            LinkButton(
-                title: trans("Cancel"), action: () => Navigator.pop(context)),
+            Button.textOnly(
+                text: trans("Cancel"),
+                onPressed: () => pop()),
           ],
         ),
       ),
@@ -137,7 +132,7 @@ class _CouponPageState extends NyPage<CouponPage> {
       if (_coupons.isEmpty) {
         _showAlert(
             message: "${trans('Coupon not found')}.",
-            style: ToastNotificationStyleType.warning);
+            style: 'warning');
         return;
       }
 
@@ -153,7 +148,7 @@ class _CouponPageState extends NyPage<CouponPage> {
           _showAlert(
               message:
                   "${trans('Sorry, this coupon can not be used with your cart')}.",
-              style: ToastNotificationStyleType.info);
+              style: 'info');
           return;
         }
       }
@@ -164,7 +159,7 @@ class _CouponPageState extends NyPage<CouponPage> {
       if (coupon.emailRestrictions!.contains(emailAddress)) {
         _showAlert(
             message: trans('You cannot redeem this coupon'),
-            style: ToastNotificationStyleType.danger);
+            style: 'danger');
         return;
       }
 
@@ -174,9 +169,9 @@ class _CouponPageState extends NyPage<CouponPage> {
       double doubleSubtotal = double.parse(strSubtotal);
       if (minimumAmount != 0 && doubleSubtotal < minimumAmount) {
         _showAlert(
-            message: trans("Spend a minimum of minimumAmount to redeem",
+            message: trans("Spend a minimum of {{minimumAmount}} to redeem",
                 arguments: {"minimumAmount": minimumAmount.toString()}),
-            style: ToastNotificationStyleType.danger);
+            style: 'danger');
         return;
       }
 
@@ -184,9 +179,9 @@ class _CouponPageState extends NyPage<CouponPage> {
       double maximumAmount = double.parse(coupon.maximumAmount!);
       if (maximumAmount != 0 && doubleSubtotal > maximumAmount) {
         _showAlert(
-            message: trans("Spend less than maximumAmount to redeem",
+            message: trans("Spend less than {{maximumAmount}} to redeem",
                 arguments: {"maximumAmount": maximumAmount.toString()}),
-            style: ToastNotificationStyleType.danger);
+            style: 'danger');
         return;
       }
 
@@ -197,7 +192,7 @@ class _CouponPageState extends NyPage<CouponPage> {
           )) {
         _showAlert(
             message: trans("This coupon has expired"),
-            style: ToastNotificationStyleType.warning);
+            style: 'warning');
         return;
       }
 
@@ -206,7 +201,7 @@ class _CouponPageState extends NyPage<CouponPage> {
           coupon.usageCount! >= coupon.usageLimit!) {
         _showAlert(
             message: trans("Usage limit has been reached"),
-            style: ToastNotificationStyleType.warning);
+            style: 'warning');
         return;
       }
 
@@ -220,7 +215,7 @@ class _CouponPageState extends NyPage<CouponPage> {
               limitPerUser) {
         _showAlert(
             message: "${trans('You cannot redeem this coupon')}.",
-            style: ToastNotificationStyleType.warning);
+            style: 'warning');
         return;
       }
 

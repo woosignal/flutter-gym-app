@@ -93,7 +93,8 @@ class CartLineItem extends Model {
         ? getEnv("PRODUCT_PLACEHOLDER_IMAGE")
         : product.images.first.src;
     total = product.price;
-    appMetaData = product.metaData.map((e) => {e.key: e.value}).toList();
+    appMetaData =
+        product.metaData.map((e) => {"key": e.key, "value": e.value}).toList();
   }
 
   CartLineItem.fromProductVariation(

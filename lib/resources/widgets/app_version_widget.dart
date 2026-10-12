@@ -17,7 +17,7 @@ class AppVersionWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NyFutureBuilder<PackageInfo>(
+    return FutureWidget<PackageInfo>(
       future: PackageInfo.fromPlatform(),
       child: (BuildContext context, data) => Padding(
         child: Text("${trans("Version")}: ${data?.version}",

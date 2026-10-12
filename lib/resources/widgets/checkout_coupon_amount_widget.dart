@@ -25,7 +25,7 @@ class CheckoutCouponAmountWidget extends StatelessWidget {
     if (checkoutSession.coupon == null) {
       return SizedBox.shrink();
     }
-    return NyFutureBuilder<String>(
+    return FutureWidget<String>(
       future: Cart.getInstance.couponDiscountAmount(),
       child: (BuildContext context, data) => Padding(
         child: CheckoutMetaLine(

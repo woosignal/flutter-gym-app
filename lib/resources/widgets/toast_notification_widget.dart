@@ -24,7 +24,7 @@ class ToastNotification extends StatelessWidget {
             BoxShadow(
               color: context.isThemeDark
                   ? Colors.transparent
-                  : Colors.grey.withOpacity(0.1),
+                  : Colors.grey.withValues(alpha: 0.1),
               spreadRadius: 3,
               blurRadius: 5,
               offset: const Offset(0, 2),
@@ -64,7 +64,7 @@ class ToastNotification extends StatelessWidget {
                         Text(
                           _toastMeta.title.tr(),
                         ).bodyLarge(
-                            color: context.color.content,
+                            color: context.color.general.content,
                             fontWeight: FontWeight.bold),
                         Flexible(
                           child: Text(
@@ -72,7 +72,7 @@ class ToastNotification extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ).bodyMedium(
-                              color: context.color.content.withOpacity(0.8)),
+                              color: context.color.general.content.withValues(alpha: 0.8)),
                         ),
                       ],
                     ),

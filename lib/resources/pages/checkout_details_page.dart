@@ -16,12 +16,14 @@ import '/app/models/customer_country.dart';
 import '/bootstrap/app_helper.dart';
 import '/bootstrap/helpers.dart';
 import '/resources/widgets/app_loader_widget.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
+import '/resources/pages/customer_countries_page.dart';
 import '/resources/widgets/customer_address_input.dart';
 import '/resources/widgets/safearea_widget.dart';
 import '/resources/widgets/switch_address_tab.dart';
 import '/resources/widgets/woosignal_ui.dart';
 import 'package:nylo_framework/nylo_framework.dart';
+import '/bootstrap/wp_json_api_errors.dart';
 import 'package:validated/validated.dart' as validate;
 import 'package:wp_json_api/models/responses/wp_user_info_response.dart';
 import 'package:wp_json_api/wp_json_api.dart';
@@ -91,9 +93,10 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
     _wpLoginEnabled = AppHelper.instance.appConfig?.wpLoginEnabled == 1;
 
     if (_wpLoginEnabled == true) {
-      await awaitData(perform: () async {
-        await _fetchUserDetails();
-      });
+      // `_fetchUserDetails` already runs inside `lockRelease('load_shipping_info')`
+      // and `init` is itself wrapped in the page's own loading state, so a second
+      // `awaitData` here would just toggle the same loader twice.
+      await _fetchUserDetails();
       return;
     }
 
@@ -190,7 +193,7 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
             icon: Icon(Icons.arrow_back_ios),
             onPressed: () {
               CheckoutSession.getInstance.coupon = null;
-              Navigator.pop(context);
+              pop();
             },
           ),
           margin: EdgeInsets.only(left: 0),
@@ -253,7 +256,7 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
                           Expanded(
                             child: Container(
                                 decoration: BoxDecoration(
-                                  color: ThemeColor.get(context).background,
+                                  color: ThemeColorResolver.get(context).general.background,
                                   borderRadius: BorderRadius.circular(10),
                                   boxShadow: (Theme.of(context).brightness ==
                                           Brightness.light)
@@ -283,7 +286,7 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
                                 ),
                                 Checkbox(
                                   activeColor:
-                                      ThemeColor.get(context).primaryAccent,
+                                      ThemeColorResolver.get(context).general.primaryAccent,
                                   value: valRememberDetails,
                                   onChanged: (bool? value) {
                                     setState(() {
@@ -293,9 +296,9 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
                                 )
                               ],
                             ),
-                          AccentButton(
-                            title: trans("USE DETAILS"),
-                            action: _useDetailsTapped,
+                          Button.accent(
+                            text: trans("USE DETAILS"),
+                            onPressed: _useDetailsTapped,
                             isLoading: isLocked('update_shipping'),
                           ),
                         ],
@@ -342,7 +345,7 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
             title: trans("Oops"),
             description: trans(
                 "Invalid shipping address, please check your shipping details"),
-            style: ToastNotificationStyleType.warning,
+            id: 'warning',
           );
           return;
         }
@@ -363,7 +366,7 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
           context,
           title: trans("Oops"),
           description: trans("Please enter a valid billing email"),
-          style: ToastNotificationStyleType.warning,
+          id: 'warning',
         );
         return;
       }
@@ -373,7 +376,7 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
           context,
           title: trans("Oops"),
           description: trans("Please enter a valid shipping email"),
-          style: ToastNotificationStyleType.warning,
+          id: 'warning',
         );
         return;
       }
@@ -389,13 +392,7 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
             ]),
           );
         } on Exception catch (e) {
-          showToastNotification(context,
-              title: trans("Oops!"),
-              description: trans("Something went wrong"),
-              style: ToastNotificationStyleType.danger);
-          if (getEnv('APP_DEBUG', defaultValue: true) == true) {
-            NyLogger.error(e.toString());
-          }
+          if (await showWpJsonApiError(context, e)) return;
         }
       }
 
@@ -413,29 +410,8 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
           _hasDifferentShippingAddress;
 
       CheckoutSession.getInstance.shippingType = null;
-      Navigator.pop(context);
+      pop();
     });
-  }
-
-  _onChangeShipping(bool? value) async {
-    _hasDifferentShippingAddress = value;
-    activeTabIndex = 1;
-    activeTab = value == true ? tabShippingDetails() : tabBillingDetails();
-
-    CustomerAddress? sfCustomerShippingAddress =
-        await CheckoutSession.getInstance.getShippingAddress();
-    if (sfCustomerShippingAddress == null) {
-      _setFields(
-          firstName: "",
-          lastName: "",
-          addressLine: "",
-          city: "",
-          postalCode: "",
-          phoneNumber: "",
-          emailAddress: "",
-          customerCountry: CustomerCountry());
-    }
-    setState(() {});
   }
 
   CustomerAddress _setCustomerAddress(
@@ -462,7 +438,7 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
   }
 
   _navigateToSelectCountry({required String type}) {
-    Navigator.pushNamed(context, "/customer-countries").then((value) {
+    routeTo(CustomerCountriesPage.path, onPop: (value) {
       if (value == null) {
         return;
       }
@@ -486,17 +462,12 @@ class _CheckoutDetailsPageState extends NyPage<CheckoutDetailsPage> {
         wpUserInfoResponse = await WPJsonAPI.instance
             .api((request) => request.wpGetUserInfo());
       } on Exception catch (e) {
-        print(e.toString());
-        showToastNotification(
-          context,
-          title: trans("Oops!"),
-          description: trans("Something went wrong"),
-          style: ToastNotificationStyleType.danger,
-        );
-        Navigator.pop(context);
+        // An expired session logs the member out (and leaves this page).
+        if (!await showWpJsonApiError(context, e)) pop();
+        return;
       }
 
-      if (wpUserInfoResponse != null && wpUserInfoResponse.status == 200) {
+      if (wpUserInfoResponse != null) {
         BillingDetails billingDetails =
             await billingDetailsFromWpUserInfoResponse(wpUserInfoResponse);
 

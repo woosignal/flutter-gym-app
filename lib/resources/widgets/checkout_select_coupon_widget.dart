@@ -70,8 +70,7 @@ class CheckoutSelectCouponWidget extends StatelessWidget {
         title: trans("Oops"),
         description:
             trans("Please select add your billing/shipping address to proceed"),
-        style: ToastNotificationStyleType.warning,
-        icon: Icons.local_shipping,
+        id: 'warning',
       );
 
       return;
@@ -82,8 +81,7 @@ class CheckoutSelectCouponWidget extends StatelessWidget {
         context,
         title: trans("Oops"),
         description: trans("Your billing/shipping details are incomplete"),
-        style: ToastNotificationStyleType.warning,
-        icon: Icons.local_shipping,
+        id: 'warning',
       );
       return;
     }

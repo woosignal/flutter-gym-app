@@ -1,37 +1,50 @@
 import 'package:flutter/material.dart';
-import '/bootstrap/extensions.dart';
 import '/resources/widgets/buttons/abstract/app_button.dart';
 
-class TextOnlyButton extends AppButton with ButtonActions {
-  final Color? textColor;
+/// Text only button.
+/// Styled to match the pre-v7 WooSignal `LinkButton`: a full-width transparent
+/// row of the default `bodyLarge` text, 55/49pt tall.
+class TextOnlyButton extends StatefulAppButton {
+  final Color? contentColor;
+  final bool underline;
 
-  const TextOnlyButton({
-    Key? key,
-    required String text,
-    VoidCallback? onPressed,
-    this.textColor,
-    (String, Function(dynamic data))? submitForm,
-    double? width,
-    double height = 50,
-  }) : super(
-            key: key,
-            text: text,
-            submitForm: submitForm,
-            onPressed: onPressed,
-            width: width,
-            height: height);
+  TextOnlyButton({
+    super.key,
+    required super.text,
+    super.onPressed,
+    super.submitForm,
+    super.onFailure,
+    super.showToastError = true,
+    super.isLoading,
+    super.loadingStyle,
+    super.animationStyle,
+    super.splashStyle,
+    this.contentColor,
+    this.underline = false,
+    super.width,
+    super.height,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        padding: EdgeInsets.zero,
-      ),
-      child: buildButtonChild(
-        context,
-        textColor: textColor ?? context.color.content,
-        backgroundColor: Colors.transparent,
+  Widget buildButton(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return Container(
+      width: width ?? double.infinity,
+      height: StatefulAppButton.responsiveHeight(context),
+      color: Colors.transparent,
+      child: Center(
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: contentColor == null && !underline
+              ? theme.textTheme.bodyLarge
+              : theme.textTheme.bodyLarge!.copyWith(
+                  color: contentColor,
+                  decoration: underline ? TextDecoration.underline : null,
+                  decorationColor: contentColor,
+                ),
+        ),
       ),
     );
   }

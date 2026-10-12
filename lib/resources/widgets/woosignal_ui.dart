@@ -15,7 +15,7 @@ import '/app/models/cart_line_item.dart';
 import '/app/models/checkout_session.dart';
 import '/bootstrap/app_helper.dart';
 import '/bootstrap/helpers.dart';
-import '/resources/themes/styles/color_styles.dart';
+import '/resources/themes/color_styles.dart';
 import '/resources/widgets/cached_image_widget.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 import 'package:woosignal/models/response/product.dart';
@@ -123,7 +123,7 @@ class TextEditingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ColorStyles colorStyles = ThemeColor.get(context);
+    ColorStyles colorStyles = ThemeColorResolver.get(context);
     return Container(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,23 +137,23 @@ class TextEditingRow extends StatelessWidget {
                   style: Theme.of(context)
                       .textTheme
                       .bodyLarge!
-                      .copyWith(color: ThemeColor.get(context).content),
+                      .copyWith(color: ThemeColorResolver.get(context).general.content),
                 ),
                 padding: EdgeInsets.only(bottom: 2),
               ),
             ),
           TextField(
-            cursorColor: colorStyles.primaryAccent,
+            cursorColor: colorStyles.general.primaryAccent,
             decoration: InputDecoration(
               enabledBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: colorStyles.primaryAccent),
+                borderSide: BorderSide(color: colorStyles.general.primaryAccent),
               ),
               focusedBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: colorStyles.primaryAccent),
+                borderSide: BorderSide(color: colorStyles.general.primaryAccent),
               ),
             ),
             controller: controller,
-            style: TextStyle(color: colorStyles.content),
+            style: TextStyle(color: colorStyles.general.content),
             keyboardType: keyboardType ?? TextInputType.text,
             autocorrect: false,
             autofocus: shouldAutoFocus ?? false,
@@ -357,9 +357,7 @@ class ProductItemContainer extends StatelessWidget {
           ],
         ),
       ),
-      onTap: () => onTap != null
-          ? onTap!(product)
-          : Navigator.pushNamed(context, "/product-detail", arguments: product),
+      onTap: onTap == null ? null : () => onTap!(product),
     );
   }
 }
@@ -378,7 +376,7 @@ wsModalBottom(BuildContext context,
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: ThemeColor.get(context).background,
+              color: ThemeColorResolver.get(context).general.background,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(10.0),
                 topRight: const Radius.circular(10.0),
@@ -403,7 +401,7 @@ wsModalBottom(BuildContext context,
                           (Theme.of(context).brightness == Brightness.light)
                               ? wsBoxShadow()
                               : null,
-                      color: ThemeColor.get(context).background,
+                      color: ThemeColorResolver.get(context).general.background,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: bodyWidget,
@@ -426,7 +424,7 @@ class CheckoutTotal extends StatelessWidget {
   final TaxRate? taxRate;
 
   @override
-  Widget build(BuildContext context) => NyFutureBuilder<String>(
+  Widget build(BuildContext context) => FutureWidget<String>(
         future: CheckoutSession.getInstance
             .total(withFormat: true, taxRate: taxRate),
         child: (BuildContext context, data) => Padding(
@@ -443,7 +441,7 @@ class CheckoutTaxTotal extends StatelessWidget {
   final TaxRate? taxRate;
 
   @override
-  Widget build(BuildContext context) => NyFutureBuilder<String>(
+  Widget build(BuildContext context) => FutureWidget<String>(
         future: Cart.getInstance.taxAmount(taxRate),
         child: (BuildContext context, data) => (data == "0"
             ? Container()
@@ -463,7 +461,7 @@ class CheckoutSubtotal extends StatelessWidget {
   final String? title;
 
   @override
-  Widget build(BuildContext context) => NyFutureBuilder<String>(
+  Widget build(BuildContext context) => FutureWidget<String>(
         future: Cart.getInstance.getSubtotal(withFormat: true),
         child: (BuildContext context, data) => Padding(
           child: CheckoutMetaLine(

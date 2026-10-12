@@ -29,18 +29,19 @@ class NyTabbedLayout extends StatefulWidget {
   final TextStyle unselectedTabStyle;
 
   @override
-  _NyTabbedLayoutState createState() =>
-      _NyTabbedLayoutState(indexSelected: indexSelected);
+  _NyTabbedLayoutState createState() => _NyTabbedLayoutState();
 }
 
 class _NyTabbedLayoutState extends NyState<NyTabbedLayout> {
-  _NyTabbedLayoutState({int indexSelected = 0})
-      : _indexSelected = indexSelected;
-
-  int _indexSelected;
+  int _indexSelected = 0;
 
   @override
-  Widget build(BuildContext context) {
+  get init => () {
+    _indexSelected = widget.indexSelected;
+  };
+
+  @override
+  Widget view(BuildContext context) {
     return Column(
       children: [
         Container(
@@ -115,18 +116,19 @@ class NyTabbedLayoutTwo extends StatefulWidget {
   final TextStyle unselectedTabStyle;
 
   @override
-  _NyTabbedLayoutTwoState createState() =>
-      _NyTabbedLayoutTwoState(indexSelected: indexSelected);
+  _NyTabbedLayoutTwoState createState() => _NyTabbedLayoutTwoState();
 }
 
 class _NyTabbedLayoutTwoState extends NyState<NyTabbedLayoutTwo> {
-  _NyTabbedLayoutTwoState({int indexSelected = 0})
-      : _indexSelected = indexSelected;
-
-  int _indexSelected;
+  int _indexSelected = 0;
 
   @override
-  Widget build(BuildContext context) {
+  get init => () {
+    _indexSelected = widget.indexSelected;
+  };
+
+  @override
+  Widget view(BuildContext context) {
     return Column(
       children: [
         Container(

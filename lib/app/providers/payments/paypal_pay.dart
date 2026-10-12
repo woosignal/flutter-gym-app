@@ -24,6 +24,40 @@ import '/bootstrap/app_helper.dart';
 import '/bootstrap/helpers.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 
+/// Digs the capture reference out of a PayPal execute payment response. The
+/// sale id is the one PayPal shows against the transaction, so prefer it and
+/// fall back to the payment id when the response isn't shaped as expected.
+String? _payPalTransactionId(Map params) {
+  dynamic data = params['data'];
+  if (data is! Map) {
+    return null;
+  }
+
+  dynamic transactions = data['transactions'];
+  if (transactions is List) {
+    for (var transaction in transactions) {
+      if (transaction is! Map) {
+        continue;
+      }
+      dynamic relatedResources = transaction['related_resources'];
+      if (relatedResources is! List) {
+        continue;
+      }
+      for (var relatedResource in relatedResources) {
+        if (relatedResource is! Map) {
+          continue;
+        }
+        dynamic sale = relatedResource['sale'];
+        if (sale is Map && sale['id'] != null) {
+          return sale['id'].toString();
+        }
+      }
+    }
+  }
+
+  return data['id']?.toString();
+}
+
 payPalPay(context, {TaxRate? taxRate}) async {
   await checkout(taxRate, (total, billingDetails, cart) async {
     WooSignalApp? wooSignalApp = AppHelper.instance.appConfig;
@@ -37,8 +71,7 @@ payPalPay(context, {TaxRate? taxRate}) async {
     String shippingTotal =
         CheckoutSession.getInstance.shippingType?.getTotal() ?? "0";
     String description =
-    "(${cartLineItems.length}) items from ${getEnv('APP_NAME')}"
-        .tr(arguments: {"appName": getEnv('APP_NAME')});
+    "(${cartLineItems.length}) items from ${getEnv('APP_NAME')}";
 
     if (taxTotal == "") {
       taxTotal = "0";
@@ -94,19 +127,21 @@ payPalPay(context, {TaxRate? taxRate}) async {
             }
           ],
           onSuccess: (Map params) async {
-            OrderWC orderWC = await buildOrderWC(taxRate: taxRate);
+            OrderWC orderWC = await buildOrderWC(
+                taxRate: taxRate, transactionId: _payPalTransactionId(params));
             Order? order =
             await (appWooSignal((api) => api.createOrder(orderWC)));
 
             if (order == null) {
-              updateState(CheckoutConfirmationPage.path.nyPageName(), data: {
-                "reloadState": false,
-                "toast": {
-                  "title": trans("Error"),
-                  "description":
-                  trans("Something went wrong, please contact our store")
-                }
-              });
+              stateAction(CheckoutConfirmationPage.actionSetLoading,
+                  state: CheckoutConfirmationPage.path, data: false);
+              stateAction(CheckoutConfirmationPage.actionToast,
+                  state: CheckoutConfirmationPage.path,
+                  data: {
+                    "title": trans("Error"),
+                    "description":
+                    trans("Something went wrong, please contact our store")
+                  });
               return;
             }
 
@@ -120,8 +155,8 @@ payPalPay(context, {TaxRate? taxRate}) async {
               description:
               trans("Something went wrong, please contact our store"),
             );
-            updateState(CheckoutConfirmationPage.path.nyPageName(),
-                data: {"reloadState": false});
+            stateAction(CheckoutConfirmationPage.actionSetLoading,
+                state: CheckoutConfirmationPage.path, data: false);
           },
           onCancel: () {
             showToastNotification(
@@ -129,8 +164,8 @@ payPalPay(context, {TaxRate? taxRate}) async {
               title: trans("Payment Cancelled"),
               description: trans("The payment has been cancelled"),
             );
-            updateState(CheckoutConfirmationPage.path.nyPageName(),
-                data: {"reloadState": false});
+            stateAction(CheckoutConfirmationPage.actionSetLoading,
+                state: CheckoutConfirmationPage.path, data: false);
           },
         ),
       ),

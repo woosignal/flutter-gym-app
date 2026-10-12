@@ -27,30 +27,49 @@ class VideoBackgroundPlayerWidget extends StatefulWidget {
 
 class _VideoBackgroundPlayerWidgetState
     extends NyState<VideoBackgroundPlayerWidget> {
-  late VideoPlayerController _controller;
+  VideoPlayerController? _controller;
 
   @override
   get init => () async {
-    _controller =
-        // VideoPlayerController.asset(Uri.encodeFull(getPublicAsset('videos/' + getEnv('APP_HERO_VIDEO'))));
-        VideoPlayerController.asset(getPublicAsset('videos/' + getEnv('APP_HERO_VIDEO')));
-    await _controller.initialize();
-    await _controller.setVolume(0.0);
-    await _controller.setLooping(true);
-    await _controller.play();
+    try {
+      VideoPlayerController controller =
+          // VideoPlayerController.asset(Uri.encodeFull(getAsset('videos/' + getEnv('APP_HERO_VIDEO'))));
+          VideoPlayerController.asset(getAsset('videos/' + getEnv('APP_HERO_VIDEO')));
+      _controller = controller;
+      await controller.initialize();
+      await controller.setVolume(0.0);
+      await controller.setLooping(true);
+      await controller.play();
+    } catch (e) {
+      // A missing or unplayable APP_HERO_VIDEO must not take the landing page
+      // down with it - `view()` falls back to an empty background.
+      NyLogger.error("VideoBackgroundPlayerWidget could not start: $e");
+    }
   };
+
+  /// Release the player, otherwise it keeps decoding after the landing page is
+  /// popped (e.g. when the user navigates to Login or Register).
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget view(BuildContext context) {
+    VideoPlayerController? controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return SizedBox.shrink();
+    }
     return Container(
       child: FittedBox(
         fit: BoxFit.cover,
         child: SizedBox(
-          width: _controller.value.size.width,
-          height: _controller.value.size.height,
+          width: controller.value.size.width,
+          height: controller.value.size.height,
           child: Opacity(
             opacity: widget.opacity,
-            child: VideoPlayer(_controller),
+            child: VideoPlayer(controller),
           ),
         ),
       ),

@@ -1,19 +1,24 @@
-import 'package:flutter/material.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart';
-import '/config/decoders.dart';
+import '/bootstrap/decoders.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 
 /* ApiService
 | -------------------------------------------------------------------------
 | Define your API endpoints
-| Learn more https://nylo.dev/docs/6.x/networking
+| Learn more https://nylo.dev/docs/7.x/networking
 |-------------------------------------------------------------------------- */
 
 class ApiService extends NyApiService {
-  ApiService({BuildContext? buildContext})
+  ApiService()
       : super(
-          buildContext,
           decoders: modelDecoders,
+          // Gated on APP_DEBUG, as the pre-v7 PrettyDioLogger interceptor was.
+          // The logger prints request headers and response bodies with dart:core
+          // print(), which is NOT silenced in release builds - and this service
+          // carries the PayPal `Authorization: Basic <clientId:secret>` header
+          // and PayPal access tokens (bootstrap/paypal/paypal_service.dart).
+          // Passing a literal `true` here would override the framework's own
+          // APP_DEBUG check and leak both into device logs on production builds.
+          useNetworkLogger: getEnv('APP_DEBUG', defaultValue: false) == true,
           // baseOptions: (BaseOptions baseOptions) {
           //   return baseOptions
           //             ..connectTimeout = Duration(seconds: 5)
@@ -26,26 +31,10 @@ class ApiService extends NyApiService {
   String get baseUrl => getEnv('API_BASE_URL');
 
   @override
-  get interceptors => {
-        if (getEnv('APP_DEBUG') == true) PrettyDioLogger: PrettyDioLogger(),
+  Map<Type, Interceptor> get interceptors => <Type, Interceptor>{
+        ...super.interceptors,
         // MyCustomInterceptor: MyCustomInterceptor(),
       };
-
-  Future fetchTestData() async {
-    return await network(
-      request: (request) => request.get("/endpoint-path"),
-    );
-  }
-
-  /// Example to fetch the Nylo repository info from Github
-  Future githubInfo() async {
-    return await network(
-      request: (request) =>
-          request.get("https://api.github.com/repos/nylo-core/nylo"),
-      cacheKey: "github_nylo_info", // Optional: Cache the response
-      cacheDuration: const Duration(hours: 1),
-    );
-  }
 
   /* Helpers
   |-------------------------------------------------------------------------- */
@@ -58,7 +47,7 @@ class ApiService extends NyApiService {
 
   // @override
   // Future<RequestHeaders> setAuthHeaders(RequestHeaders headers) async {
-  //   String? myAuthToken = await Keys.bearerToken.read();
+  //   String? myAuthToken = await StorageKeysConfig.bearerToken.read();
   //   if (myAuthToken != null) {
   //     headers.addBearerToken( myAuthToken );
   //   }
@@ -87,6 +76,6 @@ class ApiService extends NyApiService {
   // refreshToken(Dio dio) async {
   //  dynamic response = (await dio.get("https://example.com/refresh-token")).data;
   //  // Save the new token
-  //   await Keys.bearerToken.save(response['token']);
+  //   await StorageKeysConfig.bearerToken.save(response['token']);
   // }
 }

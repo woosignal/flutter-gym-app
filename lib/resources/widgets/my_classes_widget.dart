@@ -20,27 +20,18 @@ class MyClasses extends StatefulWidget {
 
   final List<Order> orders;
 
-  static String state = "my_classes";
-
   @override
   createState() => _MyClassesState();
 }
 
 class _MyClassesState extends NyState<MyClasses> {
-  _MyClassesState() {
-    stateName = MyClasses.state;
-  }
-
   @override
-  stateUpdated(dynamic data) async {}
-
-  @override
-  Widget build(BuildContext context) {
-    return NyListView(
+  Widget view(BuildContext context) {
+    return CollectionView<Order>(
         physics: NeverScrollableScrollPhysics(),
         shrinkWrap: true,
-        child: (context, order) {
-          order as Order;
+        builder: (context, item) {
+          final Order order = item.data;
 
           return Container(
             width: double.infinity,

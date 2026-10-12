@@ -10,10 +10,9 @@
 
 import 'dart:convert';
 import 'package:collection/collection.dart' show IterableExtension;
-import 'package:flutter_app/bootstrap/status_alert/models/status_alert_media_configuration.dart';
-import 'package:flutter_app/bootstrap/status_alert/status_alert.dart';
-import '../config/keys.dart';
 import '/app/models/billing_details.dart';
+import '/app/models/class_booking.dart';
+import '/app/networking/woogym_api_service.dart';
 import '/app/models/cart.dart';
 import '/app/models/cart_line_item.dart';
 import '/app/models/checkout_session.dart';
@@ -27,7 +26,6 @@ import '/config/payment_gateways.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:html/parser.dart';
-import 'package:flutter_web_browser/flutter_web_browser.dart';
 import 'package:math_expressions/math_expressions.dart';
 import 'package:money_formatter/money_formatter.dart';
 import 'package:nylo_framework/nylo_framework.dart';
@@ -38,15 +36,35 @@ import 'package:woosignal/models/response/tax_rate.dart';
 import 'package:woosignal/woosignal.dart' as ws;
 import 'package:wp_json_api/models/responses/wp_user_info_response.dart';
 import 'package:wp_json_api/wp_json_api.dart' as wp;
-import '../resources/themes/styles/color_styles.dart';
+import '../resources/themes/color_styles.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 Future appWooSignal(Function(ws.WooSignal api) api) async {
   return await api(ws.WooSignal.instance);
 }
 
+/// Sends the logged in member's WordPress user id and token with WooSignal
+/// requests, so WooSignal can show them their own orders (strict API access).
+/// Clears both when nobody is logged in (or their token has expired).
+Future<void> syncWooSignalCustomer() async {
+  if (!(await wp.WPJsonAPI.wpUserLoggedIn())) {
+    clearWooSignalCustomer();
+    return;
+  }
+  String? userId = await wp.WPJsonAPI.wpUserId();
+  ws.WooSignal.instance.setWpUserToken(await wp.WPJsonAPI.wpUserToken());
+  ws.WooSignal.instance.setWpUserId(userId ?? "");
+}
+
+/// Stops sending the member's WordPress user id and token to WooSignal,
+/// e.g. when they log out or their session expires.
+void clearWooSignalCustomer() {
+  ws.WooSignal.instance.setWpUserToken(null);
+  ws.WooSignal.instance.setWpUserId("");
+}
+
 /// helper to find correct color from the [context].
-class ThemeColor {
+class ThemeColorResolver {
   static ColorStyles get(BuildContext context, {String? themeId}) =>
       nyColorStyle<ColorStyles>(context, themeId: themeId);
 
@@ -54,14 +72,14 @@ class ThemeColor {
 }
 
 extension AppColor on BuildContext {
-  ColorStyles get colorStyles => ThemeColor.get(this);
+  ColorStyles get colorStyles => ThemeColorResolver.get(this);
 }
 
 /// helper to set colors on TextStyle
 extension ColorsHelper on TextStyle {
   TextStyle setColor(
-      BuildContext context, Color Function(BaseColorStyles? color) newColor) {
-    return copyWith(color: newColor(ThemeColor.get(context)));
+      BuildContext context, Color Function(ColorStyles? color) newColor) {
+    return copyWith(color: newColor(ThemeColorResolver.get(context)));
   }
 }
 
@@ -113,20 +131,6 @@ PaymentType addPayment(
       pay: pay,
     );
 
-showStatusAlert(context,
-    {required String title,
-      required String subtitle,
-      IconData? icon,
-      int? duration}) {
-  StatusAlert.show(
-    context,
-    duration: Duration(seconds: duration ?? 2),
-    title: title,
-    subtitle: subtitle,
-    configuration: IconConfiguration(icon: icon ?? Icons.done, size: 50),
-  );
-}
-
 String parseHtmlString(String? htmlString) {
   var document = parse(htmlString);
   return parse(document.body!.text).documentElement!.text;
@@ -167,14 +171,19 @@ String workoutSaleDiscount(
       .toStringAsFixed(0);
 }
 
+/// Open [url] in an in-app browser tab.
+///
+/// Backed by Nylo's openUrl() rather than flutter_web_browser: that plugin is
+/// unmaintained, compiles against android-31, and blocks the Android build
+/// against its own androidx dependencies. UrlLaunchModeType.inAppBrowserView
+/// gives the same Chrome Custom Tab / SFSafariViewController presentation.
 openBrowserTab({required String url}) async {
-  await FlutterWebBrowser.openWebPage(
-    url: url,
-    customTabsOptions: CustomTabsOptions(
-      defaultColorSchemeParams:
-      CustomTabsColorSchemeParams(toolbarColor: Colors.white70),
-    ),
-  );
+  if (url.isEmpty || Uri.tryParse(url) == null) {
+    NyLogger.error("openBrowserTab called with an unparsable url: \"$url\"");
+    return;
+  }
+
+  await openUrl(url, mode: UrlLaunchModeType.inAppBrowserView);
 }
 
 bool isNumeric(String? str) {
@@ -199,10 +208,10 @@ double? strCal({required String sum}) {
   if (sum == "") {
     return 0;
   }
-  Parser p = Parser();
+  ShuntingYardParser p = ShuntingYardParser();
   Expression exp = p.parse(sum);
   ContextModel cm = ContextModel();
-  return exp.evaluate(EvaluationType.REAL, cm);
+  return RealEvaluator(cm).evaluate(exp).toDouble();
 }
 
 Future<double?> workoutShippingCostWC({required String? sum}) async {
@@ -356,32 +365,13 @@ RegExp defaultRegex(
   );
 }
 
-navigatorPush(BuildContext context,
-    {required String routeName,
-      Object? arguments,
-      bool forgetAll = false,
-      int? forgetLast}) {
-  if (forgetAll) {
-    Navigator.of(context).pushNamedAndRemoveUntil(
-        routeName, (Route<dynamic> route) => false,
-        arguments: arguments);
-  }
-  if (forgetLast != null) {
-    int count = 0;
-    Navigator.of(context).popUntil((route) {
-      return count++ == forgetLast;
-    });
-  }
-  Navigator.of(context).pushNamed(routeName, arguments: arguments);
-}
-
 DateTime parseDateTime(String strDate) => DateTime.parse(strDate);
 
 double parseWcPrice(String? price) => (double.tryParse(price ?? "0") ?? 0);
 
 Future<List<DefaultShipping>> getDefaultShipping() async {
   String data =
-  await rootBundle.loadString('public/assets/json/default_shipping.json');
+  await rootBundle.loadString(getAsset('json/default_shipping.json'));
   dynamic dataJson = json.decode(data);
   List<DefaultShipping> shipping = [];
 
@@ -444,16 +434,6 @@ String truncateString(String data, int length) {
   return (data.length >= length) ? '${data.substring(0, length)}...' : data;
 }
 
-Future<List<dynamic>> getWishlistProducts() async {
-  List<dynamic> favouriteProducts = [];
-  String? currentProductsJSON =
-  await (NyStorage.read(Keys.wishlistProducts));
-  if (currentProductsJSON != null) {
-    favouriteProducts = (jsonDecode(currentProductsJSON)).toList();
-  }
-  return favouriteProducts;
-}
-
 Future<BillingDetails> billingDetailsFromWpUserInfoResponse(
     wpUserInfoResponse) async {
   List<String> metaDataAddress = [
@@ -496,7 +476,7 @@ Future<BillingDetails> billingDetailsFromWpUserInfoResponse(
 
 /// Check if the [Product] is new.
 bool isProductNew(Product? product) {
-  if (product?.dateCreatedGMT == null) false;
+  if (product?.dateCreatedGMT == null) return false;
   try {
     DateTime dateTime = DateTime.parse(product!.dateCreatedGMT!);
     return dateTime.isBetween(
@@ -596,21 +576,26 @@ String formatToTimeFromProduct(Product product) {
 
 Future<bool> isClassBookable(
     {required Product product, required DateTime day}) async {
-  String dayTime = formatToDateTime(day);
-  List<Order> orders = await appWooSignal(
-          (api) => api.getOrders(product: product.id, search: dayTime));
-  int totalParticipants = orders.length;
+  if (product.id == null || !checkIfProductIsAvailableOnDate(product, day)) {
+    return false;
+  }
 
   String? maxParticipants = getParticipantsFromProduct(product);
-  if (maxParticipants == null) return false;
-
-  List<DateTime> datesNotAvailable = getDatesNoClasses(product);
-  for (var dateCheck in datesNotAvailable) {
-    if (dateCheck.isSameDate(day)) {
-      return false;
-    }
+  if (maxParticipants == null || int.tryParse(maxParticipants) == null) {
+    return false;
   }
-  return (totalParticipants < int.parse(maxParticipants));
+
+  // Counted by the store (WooGym plugin 1.1.0+): WooSignal only shows a
+  // member their own orders. If the store can't say how many places are
+  // left, don't take the booking.
+  ClassBookings? bookings = await WooGymApiService()
+      .classBookings(productId: product.id!, date: formatToDateTime(day));
+  if (bookings == null) return false;
+
+  // The store's maximum is the current one; the product may have been
+  // loaded a while ago.
+  int max = bookings.maxParticipants ?? int.parse(maxParticipants);
+  return bookings.booked < max;
 }
 
 bool checkIfProductIsAvailableOnDate(Product product, DateTime day) {

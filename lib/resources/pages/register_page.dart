@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import '/app/controllers/register_controller.dart';
 import '/bootstrap/app_helper.dart';
 import '/bootstrap/helpers.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/safearea_widget.dart';
 import '/resources/widgets/woosignal_ui.dart';
 import 'package:nylo_framework/nylo_framework.dart';
@@ -25,6 +25,9 @@ class RegisterPage extends NyStatefulWidget<RegisterController> {
 
 class _RegisterPageState extends NyPage<RegisterPage> {
 
+  /// Required: `RegisterController.validate(..., lockRelease: "register_user")`
+  /// reaches this page through the event bus, so the page must be state managed
+  /// for the register button to do anything.
   @override
   bool get stateManaged => true;
 
@@ -74,10 +77,10 @@ class _RegisterPageState extends NyPage<RegisterPage> {
               Row(
                 children: [
                   Checkbox(
-                    fillColor: MaterialStateProperty.resolveWith(
+                    fillColor: WidgetStateProperty.resolveWith(
                         (states) => Colors.white),
                     value: widget.controller.termsAndConditionsAccepted,
-                    checkColor: ThemeColor.get(context).content,
+                    checkColor: ThemeColorResolver.get(context).general.content,
                     onChanged: (bool? value) {
                       setState(() {
                         widget.controller.termsAndConditionsAccepted = value!;
@@ -86,10 +89,10 @@ class _RegisterPageState extends NyPage<RegisterPage> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(1),
                     ),
-                    side: MaterialStateBorderSide.resolveWith(
+                    side: WidgetStateBorderSide.resolveWith(
                       (states) => BorderSide(
                           width: 1.0,
-                          color: ThemeColor.get(context).content),
+                          color: ThemeColorResolver.get(context).general.content),
                     ),
                   ),
                   Expanded(
@@ -109,10 +112,10 @@ class _RegisterPageState extends NyPage<RegisterPage> {
                 ],
               ),
               Padding(
-                child: SecondaryButton(
-                  title: trans("Sign up"),
+                child: Button.secondary(
+                  text: trans("Sign up"),
                   isLoading: isLocked('register_user'),
-                  action: widget.controller.signUpTapped,
+                  onPressed: widget.controller.signUpTapped,
                 ),
                 padding: EdgeInsets.only(top: 10),
               ),
@@ -132,7 +135,7 @@ class _RegisterPageState extends NyPage<RegisterPage> {
                             style: TextStyle(fontWeight: FontWeight.bold)),
                       ],
                       style: TextStyle(
-                          color: ThemeColor.get(context).content),
+                          color: ThemeColorResolver.get(context).general.content),
                     ),
                     textAlign: TextAlign.center,
                   ),

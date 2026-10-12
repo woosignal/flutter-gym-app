@@ -29,8 +29,8 @@ cashOnDeliveryPay(context, {TaxRate? taxRate}) async {
         title: trans("Error"),
         description: trans("Something went wrong, please contact our store"),
       );
-      updateState(CheckoutConfirmationPage.path.nyPageName(),
-          data: {"reloadState": false});
+      stateAction(CheckoutConfirmationPage.actionSetLoading,
+        state: CheckoutConfirmationPage.path, data: false);
       return;
     }
     routeTo(CheckoutStatusPage.path, data: order);
@@ -40,7 +40,7 @@ cashOnDeliveryPay(context, {TaxRate? taxRate}) async {
       title: trans("Error"),
       description: trans("Something went wrong, please contact our store"),
     );
-    updateState(CheckoutConfirmationPage.path.nyPageName(),
-        data: {"reloadState": false});
+    stateAction(CheckoutConfirmationPage.actionSetLoading,
+        state: CheckoutConfirmationPage.path, data: false);
   }
 }

@@ -9,7 +9,7 @@
 //  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
 import 'dart:convert';
-import 'package:flutter_app/config/keys.dart';
+import '/config/storage_keys.dart';
 
 import '/app/models/billing_details.dart';
 import '/app/models/cart.dart';
@@ -58,12 +58,12 @@ class CheckoutSession {
     }
 
     String billingAddress = jsonEncode(customerAddress.toJson());
-    await NyStorage.save(Keys.customerBillingDetails, billingAddress);
+    await NyStorage.save(StorageKeysConfig.customerBillingDetails, billingAddress);
   }
 
   Future<CustomerAddress?> getBillingAddress() async {
     String? strCheckoutDetails =
-    await (NyStorage.read(Keys.customerBillingDetails));
+    await (NyStorage.read(StorageKeysConfig.customerBillingDetails));
 
     if (strCheckoutDetails != null && strCheckoutDetails != "") {
       return CustomerAddress.fromJson(jsonDecode(strCheckoutDetails));
@@ -72,7 +72,7 @@ class CheckoutSession {
   }
 
   clearBillingAddress() async =>
-      await NyStorage.delete(Keys.customerBillingDetails);
+      await NyStorage.delete(StorageKeysConfig.customerBillingDetails);
 
   saveShippingAddress() async {
     CustomerAddress? customerAddress =
@@ -81,12 +81,12 @@ class CheckoutSession {
       return;
     }
     String shippingAddress = jsonEncode(customerAddress.toJson());
-    await NyStorage.save(Keys.customerShippingDetails, shippingAddress);
+    await NyStorage.save(StorageKeysConfig.customerShippingDetails, shippingAddress);
   }
 
   Future<CustomerAddress?> getShippingAddress() async {
     String? strCheckoutDetails =
-    await (NyStorage.read(Keys.customerShippingDetails));
+    await (NyStorage.read(StorageKeysConfig.customerShippingDetails));
     if (strCheckoutDetails != null && strCheckoutDetails != "") {
       return CustomerAddress.fromJson(jsonDecode(strCheckoutDetails));
     }
@@ -94,7 +94,7 @@ class CheckoutSession {
   }
 
   clearShippingAddress() async =>
-      await NyStorage.delete(Keys.customerShippingDetails);
+      await NyStorage.delete(StorageKeysConfig.customerShippingDetails);
 
   Future<String> total({bool withFormat = false, TaxRate? taxRate}) async {
     double totalCart = parseWcPrice(await Cart.getInstance.getTotal());

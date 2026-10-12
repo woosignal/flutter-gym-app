@@ -8,11 +8,12 @@ import 'package:nylo_framework/nylo_framework.dart';
 /* PAYMENT GATEWAYS
 |--------------------------------------------------------------------------
 | Configure which payment gateways you want to use.
-| Docs here: https://woosignal.com/docs/app/label-storemax
+| Docs here: https://woosignal.com/docs/app/woogym
 |-------------------------------------------------------------------------- */
 
 const appPaymentGateways = [];
-// Available: "Stripe", "CashOnDelivery", "PayPal", "RazorPay"
+// Available: "Stripe", "CashOnDelivery", "PayPal"
+// (the names must match an entry in paymentTypeList below)
 // e.g. appPaymentGateways = ["Stripe", "CashOnDelivery"]; will only use Stripe and Cash on Delivery.
 
 List<PaymentType> paymentTypeList = [
@@ -46,7 +47,7 @@ List<PaymentType> paymentTypeList = [
   //   id: 5,
   //   name: "MyNewPaymentMethod",
   //   description: "Debit or Credit Card",
-  //   assetImage: "add icon image to public/images/myimage.png",
+  //   assetImage: "add icon image to assets/images/myimage.png",
   //   pay: "myCustomPaymentFunction",
   // ),
 ];

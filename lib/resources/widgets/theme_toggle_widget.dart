@@ -31,9 +31,9 @@ class ThemeToggle extends StatelessWidget {
             value: isThemeDark,
             onChanged: (_) {
               NyTheme.set(context,
-                  id: getEnv(isThemeDark != true
-                      ? 'DARK_THEME_ID'
-                      : 'LIGHT_THEME_ID'));
+                  id: isThemeDark != true
+                      ? 'default_dark_theme'
+                      : 'default_light_theme');
             }),
         Text("${isThemeDark ? "Dark" : "Light"} Mode"),
       ],

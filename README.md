@@ -1,63 +1,177 @@
-![Nylo Banner](https://nylo.dev/images/nylo_logo_header.png)
+# WooGym
 
-<p align="center">
-  <a href="https://github.com/nylo-core/nylo/releases"><img src="https://img.shields.io/github/v/release/nylo-core/nylo?style=plastic" alt="Latest Release Version"></a>
-  <a href="https://github.com/nylo-core/nylo/blob/master/LICENSE"><img alt="GitHub" src="https://img.shields.io/github/license/nylo-core/nylo?style=plastic"></a>
-  <a href="#"><img alt="GitHub stars" src="https://img.shields.io/github/stars/nylo-core/nylo?style=plastic"></a>
-</p>
+**Book Gym Classes — a Flutter app template for WooCommerce, powered by [WooSignal](https://woosignal.com).**
 
-## Nylo
+WooGym turns a WooCommerce store into a class-booking app: members browse the
+timetable, book a class, pay with Stripe, PayPal or cash on delivery, and see
+their upcoming and past sessions. Gym owners get an admin dashboard listing who
+is booked onto each class.
 
-Nylo is a micro-framework for Flutter which is designed to help simplify developing apps. Every project provides a simple boilerplate and MVC pattern to help you build apps easier. 
-
-This project is open source and MIT-licenced, we welcome any contributions. You can join as a backer/sponsor to fund future development for this project [here](https://nylo.dev)
+Built on [Nylo 7](https://nylo.dev/docs/7.x).
 
 ---
 
-## Features
-Some core features available
-* [Routing](https://nylo.dev/docs/6.x/router).
-* [Themes and styling](https://nylo.dev/docs/6.x/themes-and-styling).
-* [Localization](https://nylo.dev/docs/6.x/localization).
-* [CLI for generating project files](https://nylo.dev/docs/6.x/metro).
-* [Elegant API Services for Networking](https://nylo.dev/docs/6.x/networking).
-* [Creating App Icons](https://nylo.dev/docs/6.x/app-icons).
-* [Project Configuration](https://nylo.dev/docs/6.x/configuration).
-* [Streamlined Project Structure](https://nylo.dev/docs/6.x/directory-structure).
-
 ## Requirements
-* Flutter >= 3.24.0
 
-## Getting Started
+* Flutter >= 3.44.0
+* Dart >= 3.12.0
+* A WooCommerce store connected to a [WooSignal](https://woosignal.com/dashboard) app
+* On the store: the WooGym plugin 1.1.0+ (class capacity and the admin
+  participant list) and the WP JSON API plugin 5.0+ (member login), both from
+  [your WooSignal dashboard](https://woosignal.com/dashboard/plugins)
 
-``` bash
-git clone https://github.com/nylo-core/nylo.git
+## Getting started
+
+**1. Clone the project**
+
+```bash
+git clone https://github.com/woosignal/flutter-gym-app.git
+cd flutter-gym-app
+flutter pub get
 ```
 
+**2. Add your WooSignal app key**
+
+The repository ships a ready `.env` — you do **not** need to copy `.env-example`.
+Open `.env` and set your app key from
+[woosignal.com/dashboard](https://woosignal.com/dashboard):
+
+```dotenv
+WOOSIGNAL_APP_KEY="your app key"
+```
+
+> Nylo reserves `APP_KEY` for encrypting the env file, so the WooSignal key
+> lives under `WOOSIGNAL_APP_KEY`. Leave `APP_KEY` alone unless you want to
+> rotate it with `dart run nylo_framework:main make:key`.
+
+**3. Build the env file**
+
+```bash
+dart run nylo_framework:main make:env
+```
+
+This encrypts `.env` into `lib/bootstrap/env.g.dart`, which is what the app
+actually reads. `env.g.dart` is gitignored and is **not** committed.
+
+> ⚠️ **Re-run `make:env` after every `.env` change.** Editing `.env` alone has no
+> effect — the app boots from `env.g.dart`. Any CI job that runs
+> `flutter build` or `flutter test` must run `make:env` first.
+
+**4. Run the app**
+
+```bash
+flutter run
+```
+
+## Configuration
+
+Everything below lives in `.env`. Re-run `make:env` after each change.
+
+| Key | What it does |
+|---|---|
+| `APP_NAME` | Name shown on the landing screen |
+| `WOOSIGNAL_APP_KEY` | Your WooSignal app key |
+| `APP_ENV` | `developing` or `production` |
+| `APP_DEBUG` | `true` to print logs (`NyLogger` honours this) |
+| `ASSET_PATH` | Root of the bundled asset directory (`assets`) |
+| `SHOW_SPLASH_SCREEN` | `true` to show the splash screen before the landing page |
+| `APP_HERO_VIDEO` | Landing-page background video in `assets/videos/` |
+| `GYM_LOCATION` | Google Maps link for the "Location" row |
+| `GYM_PHONE_NUMBER` / `GYM_EMAIL_ADDRESS` | Contact-us actions |
+| `GYM_TYPE_OF_CLASSES` | Copy shown above the class timetable |
+| `STRIPE_*` / `PAYPAL_*` | Payment gateway credentials (optional) |
+
+Themes, storage keys, toast styles and the locale list are configured in code
+under `lib/config/`. App icons come from `assets/app_icon/appicon.png` — rebuild
+them with `dart run flutter_launcher_icons`.
+
+### App name and bundle id
+
+`APP_NAME` in `.env` only sets the name used inside the app. The name on the
+home screen and the store identifiers live in the platform projects:
+
+| What | Where |
+|---|---|
+| iOS display name | `ios/Runner/Info.plist` → `CFBundleDisplayName` |
+| iOS bundle id | `ios/Runner.xcodeproj` → Runner target → *Bundle Identifier* |
+| Android label | `android/app/src/main/AndroidManifest.xml` → `android:label` |
+| Android application id | `android/app/build.gradle` → `applicationId` |
+
+Change the Android `namespace` in `android/app/build.gradle` to match your
+application id, and move `android/app/src/main/kotlin/...MainActivity.kt` into
+the matching package directory.
+
+## Project structure
+
+```
+lib/
+├── app/            controllers, events, models, networking, providers
+├── bootstrap/      boot, decoders, events, providers, theme, helpers
+├── config/         app, design, localization, storage_keys, toast_notification
+├── resources/      pages, widgets, themes
+└── routes/         router.dart + guards/
+assets/             images, videos, json, fonts, app_icon
+lang/               translations (en.json)
+test/               flutter test
+```
+
+## Running the tests
+
+```bash
+dart run nylo_framework:main make:env   # first, so lib/bootstrap/env.g.dart exists
+flutter test
+```
+
+`make:env` is required, not optional: `env.g.dart` is generated from your `.env`
+and is not committed, so a fresh clone has no environment for the tests to read.
+Re-run it after every `.env` change, and before any CI test run.
+
+The suite runs offline and needs no device or emulator — around 300 tests in a
+few seconds:
+
+```bash
+flutter test                              # everything
+flutter test test/order_payload_test.dart # one file
+flutter test --coverage                   # writes coverage/lcov.info
+```
+
+What it covers: the models the app persists, the WooCommerce order payload,
+cart/coupon/tax arithmetic, class booking, the env and config classes, routing
+and both role guards, the checkout state actions and button locks, page and
+widget rendering, events, themes, translations and the payment gateway list.
+
+How it stays offline: `test/test_providers.dart` boots a reduced provider list
+(no `WoosignalProvider`, Firebase or push notifications) and `test/harness.dart`
+installs a fake `HttpClient`, so nothing reaches woosignal.com, your WordPress
+store or any payment provider. The `woosignal` and `wp_json_api` packages drive
+their own HTTP clients, so anything that needs a real store is tested through
+seeded fixtures rather than mocked responses — see `test/TEST_PLAN.md`.
+
+Add your own tests as `test/<area>_test.dart` and start from `bootTestApp()` in
+`test/harness.dart`.
+
 ## Documentation
-View our [docs](https://nylo.dev/docs) and visit [nylo.dev](https://nylo.dev)
+
+* WooGym app docs — https://woosignal.com/docs/app/woogym
+* Nylo 7 docs — https://nylo.dev/docs/7.x
+  * [Router & route guards](https://nylo.dev/docs/7.x/router)
+  * [State management](https://nylo.dev/docs/7.x/state-management)
+  * [Networking](https://nylo.dev/docs/7.x/networking)
+  * [Themes and styling](https://nylo.dev/docs/7.x/themes-and-styling)
+  * [Localization](https://nylo.dev/docs/7.x/localization)
+  * [Configuration](https://nylo.dev/docs/7.x/configuration)
+  * [Testing](https://nylo.dev/docs/7.x/testing)
+  * [Metro CLI](https://nylo.dev/docs/7.x/metro)
 
 ## Changelog
-Please see [CHANGELOG](https://github.com/nylo-core/framework/blob/6.x/CHANGELOG.md) for more information what has changed recently.
 
-## Social
-* [Twitter](https://twitter.com/nylo_dev)
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Security
-If you discover any security related issues, please email support@nylo.dev instead of using the issue tracker.
 
-## Contributors
-* [Anthony Gordon](https://github.com/agordn52)
-* [lpdevit](https://github.com/lpdevit)
-* [Abdulrasheed1729](https://github.com/Abdulrasheed1729)
-* [Rashid-Khabeer](https://github.com/Rashid-Khabeer)
-* [youssefKadaouiAbbassi](https://github.com/youssefKadaouiAbbassi)
-* [jeremyhalin](https://github.com/jeremyhalin)
-* [abdulawalarif](https://github.com/abdulawalarif)
-* [lepresk](https://github.com/lepresk)
-* [joshua1996](https://github.com/joshua1996)
-* [stensonb](https://github.com/stensonb)
+If you discover a security issue, please email support@woosignal.com rather than
+opening an issue.
 
 ## Licence
 
-The MIT License (MIT). Please view the [License](https://github.com/nylo-core/nylo/blob/master/licence) File for more information.
+The MIT License (MIT). See [LICENSE](LICENSE).

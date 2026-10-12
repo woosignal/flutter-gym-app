@@ -1,43 +1,82 @@
 import 'package:flutter/material.dart';
-import '/bootstrap/extensions.dart';
 import '/resources/widgets/buttons/abstract/app_button.dart';
 
-class IconButton extends AppButton {
+class IconButton extends StatefulAppButton {
   final Widget icon;
-  final Color? color;
+  final Color? backgroundColor;
+  final Color? contentColor;
+  final double iconSpacing;
+  final bool iconLeading;
 
-  const IconButton({
-    Key? key,
-    required String text,
-    VoidCallback? onPressed,
+  IconButton({
+    super.key,
+    required super.text,
+    super.onPressed,
+    super.submitForm,
+    super.onFailure,
+    super.showToastError = true,
+    super.loadingStyle,
+    super.animationStyle,
+    super.splashStyle,
     required this.icon,
-    this.color,
-    double? width,
-    double height = 50,
-  }) : super(
-            key: key,
-            text: text,
-            onPressed: onPressed,
-            width: width,
-            height: height);
+    this.backgroundColor,
+    this.contentColor,
+    this.iconSpacing = 10,
+    this.iconLeading = true,
+    super.width,
+    super.height,
+  });
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildButton(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+
+    final Color bgColor = backgroundColor ?? theme.colorScheme.primary;
+    final Color fgColor = contentColor ?? theme.colorScheme.onPrimary;
+    final BorderRadius radius = BorderRadius.circular(14);
+
+    final IconTheme iconWidget = IconTheme(
+      data: IconThemeData(color: fgColor, size: 20),
+      child: icon,
+    );
+
     return Container(
+      width: width ?? double.infinity,
       height: height,
-      child: ElevatedButton.icon(
-        onPressed: onPressed,
-        icon: icon,
-        label: Text(
-          text,
-          style: TextStyle(color: context.color.buttonContent),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: color ?? context.color.buttonBackground,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: radius,
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: bgColor.withValues(alpha: isDark ? 0.3 : 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-        ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (iconLeading) ...<Widget>[
+            iconWidget,
+            SizedBox(width: iconSpacing),
+          ],
+          Text(
+            text,
+            style: TextStyle(
+              color: fgColor,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+            ),
+          ),
+          if (!iconLeading) ...<Widget>[
+            SizedBox(width: iconSpacing),
+            iconWidget,
+          ],
+        ],
       ),
     );
   }

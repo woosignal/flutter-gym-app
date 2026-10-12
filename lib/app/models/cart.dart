@@ -11,7 +11,7 @@
 import 'dart:convert';
 
 import 'package:collection/collection.dart' show IterableExtension;
-import '../../config/keys.dart';
+import '../../config/storage_keys.dart';
 import '/app/models/cart_line_item.dart';
 import '/app/models/checkout_session.dart';
 import '/app/models/shipping_type.dart';
@@ -29,7 +29,7 @@ class Cart {
 
   Future<List<CartLineItem>> getCart() async {
     List<CartLineItem> cartLineItems = [];
-    String? currentCartArrJSON = await (NyStorage.read(Keys.cart));
+    String? currentCartArrJSON = await (NyStorage.read(StorageKeysConfig.cart));
 
     if (currentCartArrJSON != null) {
       cartLineItems = (jsonDecode(currentCartArrJSON) as List<dynamic>)
@@ -131,11 +131,11 @@ class Cart {
     await saveCartToPref(cartLineItems: cartLineItems);
   }
 
-  clear() async => NyStorage.delete(Keys.cart);
+  clear() async => NyStorage.delete(StorageKeysConfig.cart);
 
   saveCartToPref({required List<CartLineItem> cartLineItems}) async {
     String json = jsonEncode(cartLineItems.map((i) => i.toJson()).toList());
-    await NyStorage.save(Keys.cart, json);
+    await NyStorage.save(StorageKeysConfig.cart, json);
   }
 
   Future<String> taxAmount(TaxRate? taxRate) async {

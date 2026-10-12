@@ -28,7 +28,7 @@ class BookAClass extends StatelessWidget {
               child: Image.asset(
                 "book_a_class_hero.png",
                 fit: BoxFit.cover,
-              ).localAsset().faderBottom(3),
+              ).localAsset().faderBottom(strength: 0.6),
             ),
             Positioned.fill(
                 child: Container(
@@ -49,7 +49,7 @@ class BookAClass extends StatelessWidget {
                     style: Theme.of(context)
                         .textTheme
                         .bodyLarge!
-                        .copyWith(color: Colors.white.withOpacity(0.8))),
+                        .copyWith(color: Colors.white.withValues(alpha: 0.8))),
               ),
               bottom: 0,
               left: 0,

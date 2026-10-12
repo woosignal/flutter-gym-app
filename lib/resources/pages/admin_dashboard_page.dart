@@ -9,6 +9,7 @@
 //  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
 import 'package:flutter/material.dart';
+import '/resources/widgets/app_loader_widget.dart';
 import '/bootstrap/helpers.dart';
 import '/resources/pages/profile_page.dart';
 import '/resources/widgets/user_class_list_widget.dart';
@@ -24,6 +25,12 @@ class AdminDashboardPage extends NyStatefulWidget {
 }
 
 class _AdminDashboardPageState extends NyPage<AdminDashboardPage> {
+  /// Shown full-page while `get init` runs, and whenever `setLoading()` is set
+  /// on this page. Uses the app's own spinner so every loading surface matches.
+  @override
+  LoadingStyle get loadingStyle =>
+      LoadingStyle.normal(child: Scaffold(body: Center(child: AppLoaderWidget())));
+
   final CalendarFormat _calendarFormat = CalendarFormat.week;
   RangeSelectionMode _rangeSelectionMode = RangeSelectionMode.toggledOff;
   DateTime _focusedDay = DateTime.now();
@@ -76,9 +83,8 @@ class _AdminDashboardPageState extends NyPage<AdminDashboardPage> {
         _rangeStart = null;
         _rangeEnd = null;
         _rangeSelectionMode = RangeSelectionMode.toggledOff;
+        _selectedEvents = _getEventsForDay(selectedDay);
       });
-
-      _selectedEvents = _getEventsForDay(selectedDay);
     }
   }
 

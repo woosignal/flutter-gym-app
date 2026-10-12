@@ -62,10 +62,9 @@ stripePay(context, {TaxRate? taxRate}) async {
       showToastNotification(context,
           title: trans("Oops!"),
           description: trans("Something went wrong, please try again."),
-          icon: Icons.payment,
-          style: ToastNotificationStyleType.warning);
-      updateState(CheckoutConfirmationPage.path.nyPageName(),
-          data: {"reloadState": false});
+          id: 'warning');
+      stateAction(CheckoutConfirmationPage.actionSetLoading,
+        state: CheckoutConfirmationPage.path, data: false);
       return;
     }
 
@@ -92,8 +91,7 @@ stripePay(context, {TaxRate? taxRate}) async {
         context,
         title: trans("Oops!"),
         description: trans("Something went wrong, please try again."),
-        icon: Icons.payment,
-        style: ToastNotificationStyleType.warning,
+        id: 'warning',
       );
     }
 
@@ -101,10 +99,13 @@ stripePay(context, {TaxRate? taxRate}) async {
       return;
     }
 
-    updateState(CheckoutConfirmationPage.path.nyPageName(),
-        data: {"reloadState": true});
+    stateAction(CheckoutConfirmationPage.actionSetLoading,
+        state: CheckoutConfirmationPage.path, data: true);
 
-    OrderWC orderWC = await buildOrderWC(taxRate: taxRate);
+    // The PaymentIntent id is what ties the WooCommerce order back to the
+    // charge in Stripe.
+    OrderWC orderWC =
+        await buildOrderWC(taxRate: taxRate, transactionId: paymentIntent.id);
     Order? order = await (appWooSignal((api) => api.createOrder(orderWC)));
 
     if (order == null) {
@@ -113,38 +114,32 @@ stripePay(context, {TaxRate? taxRate}) async {
         title: trans("Error"),
         description: trans("Something went wrong, please contact our store"),
       );
-      updateState(CheckoutConfirmationPage.path.nyPageName(),
-          data: {"reloadState": false});
+      stateAction(CheckoutConfirmationPage.actionSetLoading,
+        state: CheckoutConfirmationPage.path, data: false);
       return;
     }
 
     routeTo(CheckoutStatusPage.path,
         navigationType: NavigationType.pushAndForgetAll, data: order);
   } on StripeException catch (e) {
-    if (getEnv('APP_DEBUG', defaultValue: true)) {
-      NyLogger.error(e.error.message!);
-    }
+    NyLogger.error(e.error.message!);
     showToastNotification(
       context,
       title: trans("Oops!"),
       description: e.error.localizedMessage!,
-      icon: Icons.payment,
-      style: ToastNotificationStyleType.warning,
+      id: 'warning',
     );
-    updateState(CheckoutConfirmationPage.path.nyPageName(),
-        data: {"reloadState": false});
+    stateAction(CheckoutConfirmationPage.actionSetLoading,
+        state: CheckoutConfirmationPage.path, data: false);
   } catch (ex) {
-    if (getEnv('APP_DEBUG', defaultValue: true)) {
-      NyLogger.error(ex.toString());
-    }
+    NyLogger.error(ex.toString());
     showToastNotification(
       context,
       title: trans("Oops!"),
       description: trans("Something went wrong, please try again."),
-      icon: Icons.payment,
-      style: ToastNotificationStyleType.warning,
+      id: 'warning',
     );
-    updateState(CheckoutConfirmationPage.path.nyPageName(),
-        data: {"reloadState": false});
+    stateAction(CheckoutConfirmationPage.actionSetLoading,
+        state: CheckoutConfirmationPage.path, data: false);
   }
 }

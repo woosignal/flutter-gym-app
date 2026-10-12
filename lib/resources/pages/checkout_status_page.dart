@@ -9,17 +9,16 @@
 //  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
 import 'package:flutter/material.dart';
-import '/app/controllers/checkout_status_controller.dart';
 import '/app/models/cart.dart';
 import '/app/models/checkout_session.dart';
 import '/bootstrap/helpers.dart';
 import '/resources/pages/dashboard_page.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 import 'package:woosignal/models/response/order.dart' as ws_order;
 import '../widgets/woosignal_ui.dart';
 
-class CheckoutStatusPage extends NyStatefulWidget<CheckoutStatusController> {
+class CheckoutStatusPage extends NyStatefulWidget {
   static RouteView path = ("/checkout-status", (_) => CheckoutStatusPage());
 
   CheckoutStatusPage() : super(child: () => _CheckoutStatusPageState());
@@ -30,7 +29,7 @@ class _CheckoutStatusPageState extends NyPage<CheckoutStatusPage> {
 
   @override
   get init => () async {
-    _order = widget.controller.data();
+    _order = widget.data();
     await Cart.getInstance.clear();
     CheckoutSession.getInstance.clear();
   };
@@ -160,12 +159,12 @@ class _CheckoutStatusPageState extends NyPage<CheckoutStatusPage> {
                     }),
               ),
               Align(
-                child: LinkButton(
-                    title: trans("Back to Home"),
-                    action: () async {
+                child: Button.textOnly(
+                    text: trans("Back to Home"),
+                    onPressed: () async {
                       routeTo(DashboardPage.path,
                           navigationType: NavigationType.pushAndForgetAll,
-                          pageTransitionType: PageTransitionType.bottomToTop);
+                          transitionType: TransitionType.bottomToTop());
                     }),
                 alignment: Alignment.bottomCenter,
               ),

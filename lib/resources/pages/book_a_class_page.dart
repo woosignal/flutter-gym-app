@@ -9,9 +9,10 @@
 //  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
 import 'package:flutter/material.dart';
+import '/resources/widgets/app_loader_widget.dart';
 import '/app/controllers/book_a_class_controller.dart';
 import '/bootstrap/helpers.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/user_class_list_widget.dart';
 import 'package:intl/intl.dart';
 import 'package:nylo_framework/nylo_framework.dart';
@@ -21,10 +22,20 @@ import 'package:woosignal/models/response/product.dart';
 class BookAClassPage extends NyStatefulWidget<BookAClassController> {
   static RouteView path = ("/book-a-class", (_) => BookAClassPage());
 
+  /// State name of the class list. Refresh it with
+  /// `CollectionView.stateActions(BookAClassPage.classListState).refreshData()`.
+  static const String classListState = "book_a_class_list";
+
   BookAClassPage() : super(child: () => _BookAClassPageState());
 }
 
 class _BookAClassPageState extends NyPage<BookAClassPage> {
+  /// Shown full-page while `get init` runs, and whenever `setLoading()` is set
+  /// on this page. Uses the app's own spinner so every loading surface matches.
+  @override
+  LoadingStyle get loadingStyle =>
+      LoadingStyle.normal(child: Scaffold(body: Center(child: AppLoaderWidget())));
+
   final CalendarFormat _calendarFormat = CalendarFormat.week;
   RangeSelectionMode _rangeSelectionMode = RangeSelectionMode.toggledOff;
   DateTime _focusedDay = DateTime.now();
@@ -68,7 +79,7 @@ class _BookAClassPageState extends NyPage<BookAClassPage> {
         _rangeSelectionMode = RangeSelectionMode.toggledOff;
       });
     }
-    updateState("NyPullToRefreshBookAClass");
+    CollectionView.stateActions(BookAClassPage.classListState).refreshData();
   }
 
   void _onRangeSelected(DateTime? start, DateTime? end, DateTime focusedDay) {
@@ -147,15 +158,14 @@ class _BookAClassPageState extends NyPage<BookAClassPage> {
               },
             ),
             Expanded(
-              child: NyPullToRefresh(
+              child: CollectionView<Product>.pullable(
                 padding: EdgeInsets.only(top: 8),
-                onRefresh: () async {
+                beforeRefresh: () async {
                   allClasses = await widget.controller.fetchGymClasses();
-                  updateState("NyPullToRefreshBookAClass");
                 },
-                child: (context, data) {
+                builder: (context, item) {
                   return UserClassList(
-                    gymClass: data,
+                    gymClass: item.data,
                     day: _selectedDay,
                   );
                 },
@@ -188,21 +198,23 @@ class _BookAClassPageState extends NyPage<BookAClassPage> {
                           .bodyLarge()
                           .fontWeightBold()
                           .paddingOnly(bottom: 16),
-                      SecondaryButton(
-                        title: 'REFRESH'.tr(),
+                      Button.secondary(
+                        text: 'REFRESH'.tr(),
                         isLoading: isLocked('refreshing_data'),
-                        action: () async {
+                        onPressed: () async {
                           await lockRelease('refreshing_data',
                               perform: () async {
                             await reboot();
-                            updateState("NyPullToRefreshBookAClass");
+                            CollectionView.stateActions(
+                                    BookAClassPage.classListState)
+                                .refreshData();
                           });
                         },
                       ),
                     ],
                   ).paddingSymmetric(horizontal: 16),
                 ),
-                stateName: "NyPullToRefreshBookAClass",
+                stateName: BookAClassPage.classListState,
               ),
             ),
           ]);

@@ -10,7 +10,7 @@
 
 import 'package:flutter/material.dart';
 import '/app/models/customer_country.dart';
-import '/resources/widgets/buttons.dart';
+import '/resources/widgets/buttons/buttons.dart';
 import '/resources/widgets/woosignal_ui.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 
@@ -125,11 +125,11 @@ class CustomerAddressInput extends StatelessWidget {
                         width: double.infinity,
                       ),
                       Padding(
-                        child: SecondaryButton(
-                          title: (customerCountry!.state != null
+                        child: Button.secondary(
+                          text: (customerCountry!.state != null
                               ? (customerCountry?.state?.name ?? "")
                               : trans("Select state")),
-                          action: onTapCountry,
+                          onPressed: onTapCountry,
                         ),
                         padding: EdgeInsets.all(8),
                       ),
@@ -149,12 +149,12 @@ class CustomerAddressInput extends StatelessWidget {
                       width: double.infinity,
                     ),
                     Padding(
-                      child: SecondaryButton(
-                        title: (customerCountry != null &&
+                      child: Button.secondary(
+                        text: (customerCountry != null &&
                                 (customerCountry?.name ?? "").isNotEmpty
-                            ? customerCountry!.name
+                            ? customerCountry!.name!
                             : trans("Select country")),
-                        action: onTapCountry,
+                        onPressed: onTapCountry,
                       ),
                       padding: EdgeInsets.all(8),
                     ),
