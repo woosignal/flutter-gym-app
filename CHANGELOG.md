@@ -2,7 +2,7 @@
 
 All notable changes to WooGym are documented here.
 
-## Unreleased
+## [3.0.0] - 2026-12-18
 
 Upgrades WooGym to [Nylo 7](https://nylo.dev/docs/7.x). This release contains
 breaking changes for anyone updating an existing copy of the template.
