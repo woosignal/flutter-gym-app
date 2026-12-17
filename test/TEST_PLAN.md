@@ -46,7 +46,7 @@ fake the two commerce SDKs.
 | `events_test.dart` | 9 | registration + `LogoutEvent` |
 | `themes_test.dart` | 10 | both theme ids, grouped colours, `_fallback` map |
 | `translations_test.dart` | 11 | `lang/*.json` parity, `nylo` block, placeholders |
-| `payments_test.dart` | 12 | gateway list, `PaypalServices.getAccessToken` via `stubHttpJson` |
+| `payments_test.dart` | 17 | gateway list, `PaypalServices` create/execute through WooSignal (stubbed on the SDK's Dio adapter), no PayPal keys in the env |
 | `landing_page_test.dart` | 7 | existing |
 
 ## Coverage by brief item

@@ -79,7 +79,11 @@ Everything below lives in `.env`. Re-run `make:env` after each change.
 | `GYM_LOCATION` | Google Maps link for the "Location" row |
 | `GYM_PHONE_NUMBER` / `GYM_EMAIL_ADDRESS` | Contact-us actions |
 | `GYM_TYPE_OF_CLASSES` | Copy shown above the class timetable |
-| `STRIPE_*` / `PAYPAL_*` | Payment gateway credentials (optional) |
+| `STRIPE_*` | Stripe settings (optional) |
+
+PayPal has no `.env` keys: add your PayPal client ID and secret, and choose
+sandbox or live, on the [WooSignal dashboard](https://woosignal.com/dashboard).
+WooSignal makes the PayPal calls, so your PayPal secret is never in the app.
 
 Themes, storage keys, toast styles and the locale list are configured in code
 under `lib/config/`. App icons come from `assets/app_icon/appicon.png` — rebuild

@@ -13,11 +13,11 @@ class ApiService extends NyApiService {
           decoders: modelDecoders,
           // Gated on APP_DEBUG, as the pre-v7 PrettyDioLogger interceptor was.
           // The logger prints request headers and response bodies with dart:core
-          // print(), which is NOT silenced in release builds - and this service
-          // carries the PayPal `Authorization: Basic <clientId:secret>` header
-          // and PayPal access tokens (bootstrap/paypal/paypal_service.dart).
-          // Passing a literal `true` here would override the framework's own
-          // APP_DEBUG check and leak both into device logs on production builds.
+          // print(), which is NOT silenced in release builds, and requests can
+          // carry auth headers and tokens. (PayPal goes through WooSignal: see
+          // bootstrap/paypal/paypal_service.dart.) Passing a literal `true`
+          // here would override the framework's own APP_DEBUG check and leak
+          // them into device logs on production builds.
           useNetworkLogger: getEnv('APP_DEBUG', defaultValue: false) == true,
           // baseOptions: (BaseOptions baseOptions) {
           //   return baseOptions

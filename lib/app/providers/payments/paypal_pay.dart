@@ -25,9 +25,15 @@ import '/bootstrap/helpers.dart';
 import 'package:nylo_framework/nylo_framework.dart';
 
 /// Digs the capture reference out of a PayPal execute payment response. The
-/// sale id is the one PayPal shows against the transaction, so prefer it and
-/// fall back to the payment id when the response isn't shaped as expected.
+/// sale id is the one PayPal shows against the transaction, so prefer it
+/// (WooSignal returns it as `saleId`) and fall back to the payment id when
+/// the response isn't shaped as expected.
 String? _payPalTransactionId(Map params) {
+  dynamic saleId = params['saleId'];
+  if (saleId is String && saleId.isNotEmpty) {
+    return saleId;
+  }
+
   dynamic data = params['data'];
   if (data is! Map) {
     return null;
@@ -84,9 +90,6 @@ payPalPay(context, {TaxRate? taxRate}) async {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (BuildContext context) => PaypalCheckoutView(
-          sandboxMode: getEnv('PAYPAL_LIVE_MODE') != true,
-          clientId: getEnv('PAYPAL_CLIENT_ID'),
-          secretKey: getEnv('PAYPAL_SECRET_KEY'),
           note: "Contact us for any questions on your order.".tr(),
           transactions: [
             {

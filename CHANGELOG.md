@@ -7,6 +7,21 @@ All notable changes to WooGym are documented here.
 Upgrades WooGym to [Nylo 7](https://nylo.dev/docs/7.x). This release contains
 breaking changes for anyone updating an existing copy of the template.
 
+### Security
+
+- **PayPal now goes through WooSignal; the PayPal secret is no longer in the
+  app.** The app used to call PayPal itself with `PAYPAL_SECRET_KEY` from
+  `.env`, and anything in `.env` is compiled into the app, where anyone can
+  extract it. WooSignal now creates and executes PayPal payments with the
+  credentials saved for your store. `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET_KEY`
+  and `PAYPAL_LIVE_MODE` are removed from `.env`: add your PayPal client ID and
+  secret, and choose sandbox or live, on the
+  [WooSignal dashboard](https://woosignal.com/dashboard). Requires `woosignal`
+  4.7.0.
+- **If you released an app with your PayPal secret in `.env`, rotate the
+  secret in your PayPal developer dashboard** and save the new one on
+  WooSignal.
+
 ### Breaking
 
 - **Store plugins: WooGym 1.1.0+ and WP JSON API 5.0+.** WooSignal now only
